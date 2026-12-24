@@ -174,6 +174,10 @@ async function test(name,url){
   const links=await q.evaluate(()=>[...new Set([...document.querySelectorAll('a[href],img[src],source[src],script[src],link[rel=stylesheet]')].map(n=>n.href||n.src))].filter(u=>u.startsWith(location.origin)&&!u.includes('#')&&!u.endsWith('/')))
   for(const link of links)assert.equal((await context.request.get(link)).status(),200,link)
   if(page==='index.html'){
+   const heart=q.locator('.sticker-bed .heart'),x=()=>heart.evaluate(n=>Number(n.style.getPropertyValue('--x'))),from=await x()
+   await heart.scrollIntoViewIfNeeded();const h=await heart.boundingBox(),hx=h.x+h.width*.7,hy=h.y+h.height/2
+   await q.mouse.move(hx,hy);await q.mouse.down();await q.mouse.move(hx-50,hy,{steps:5});await q.mouse.up()
+   assert(await x()<from-20,'homepage stickers drag');await q.click('#resetStickers');assert.equal(await x(),from)
    await q.click('#cheer');assert.equal(await q.locator('#cheer').getAttribute('aria-pressed'),'true')
    await q.click('#watch');assert(await q.locator('#film').isVisible());await q.click('.shut')
    await q.click('#t-swift');assert(await q.locator('#p-swift').isVisible())

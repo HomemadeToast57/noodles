@@ -77,7 +77,7 @@
 .landing nav.jump a{display:flex;align-items:center;min-height:40px;padding:6px 16px;border-radius:30px;color:inherit;font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap}.landing nav.jump a:hover{background:var(--soft)}.landing nav.jump a[aria-current]{background:#6335d6;color:#fff}.landing nav.jump a:focus-visible{outline:3px solid #9772ff;outline-offset:1px}
 .landing :is(#why,#idea,#features,#code,#join){scroll-margin-top:92px}.jump+.can{margin-top:clamp(44px,5vw,64px)}@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 .landing :is(.go,.ghost){box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:50px;padding:0 22px;border:1px solid transparent;font-size:17px;line-height:20px}.landing .ghost{border-color:var(--rule)}
-.star{margin-top:12px;color:var(--quiet);font-size:14px}.extra{color:var(--quiet);font-size:15px}.anatomy pre code{white-space:pre-wrap}@media(max-width:700px){.tabs{padding-inline:10px;gap:0}.tabs button{padding:8px 11px}}
+p.star{margin-top:12px;color:var(--quiet);font-size:14px}.extra{color:var(--quiet);font-size:15px}.anatomy pre code{white-space:pre-wrap}@media(max-width:700px){.tabs{padding-inline:10px;gap:0}.tabs button{padding:8px 11px}}
 .can.pitch{max-width:680px}.pitch a{color:var(--link)}
 @media(max-width:480px){.landing nav.jump a{padding:6px 11px;font-size:14px}}@media(max-width:365px){.landing nav.jump a{padding:6px 8px;font-size:13px}}@media(max-width:700px){.footer-links :is(a,button){position:relative}.footer-links :is(a,button):after{content:"";position:absolute;inset:-14px -6px}.story .scroll{overflow:visible}.rules{min-width:0}.rules :is(tbody,tr,th,td){display:block}.rules thead{display:none}.rules tbody tr{padding:12px 0;border-bottom:1px solid var(--rule)}.rules tbody :is(th,td){padding:0;border:0}.rules td{display:inline;color:var(--quiet);font-size:15px}.rules td+td:before{content:" · "}}
 .terms{max-width:680px;margin:44px auto 72px;font-size:17px;line-height:1.6}
@@ -87,3 +87,35 @@
 .terms .when{margin:10px 0 24px;color:var(--quiet);font-size:15px}
 .terms a{color:var(--link);text-underline-offset:3px}
 .terms code{padding:2px 6px;border-radius:6px;background:var(--soft);font-size:.88em}
+/* The hero gets the whole first screen and a small arrow at the bottom. The story starts below it. */
+.landing #hero{display:flex;flex-direction:column;min-height:min(calc(100svh - var(--top,72px)),1080px);margin:0 auto}
+.landing .sticker-bed{flex:none;margin-top:auto;margin-bottom:0}
+.landing #hero .watch{width:max-content;margin-bottom:auto}
+.landing #resetStickers{right:4%;bottom:-20px}
+.peek{flex:none;display:grid;place-items:center;width:48px;height:48px;margin:16px auto 24px;border-radius:50%;background:var(--bar,#fff);color:inherit;box-shadow:0 0 0 1px var(--rule),0 6px 18px #1b103318;-webkit-tap-highlight-color:transparent}
+[data-theme=dark] .peek{--bar:var(--control)}
+.peek:hover{color:var(--link)}.peek:focus-visible{outline:3px solid #9772ff;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){.peek svg{animation:nudge 1.8s ease-in-out infinite}}
+@keyframes nudge{0%,55%,100%{transform:translateY(-1px)}75%{transform:translateY(4px)}}
+@media(min-width:701px){
+  .landing .sticker-bed{width:min(100%,max(835px,92svh))}
+  .landing #hero h1.tagline{margin-top:clamp(18px,3.4svh,40px)}
+  .landing #hero .cta{margin-top:clamp(20px,3svh,32px)}
+}
+@media(max-width:700px){
+  .landing #hero{--top:60px}
+  .landing #hero h1.tagline{margin-top:clamp(18px,4svh,36px);font-size:clamp(30px,8.6vw,40px)}
+  .landing #hero .sub{max-width:32ch;margin-top:16px;font-size:17px}
+  .landing #hero .cta{margin-top:clamp(18px,3.6svh,32px);gap:10px}
+  .landing #hero .cta a{min-height:48px;padding:0 17px;font-size:15.5px}
+  .landing #hero .watch{margin-top:clamp(6px,2svh,18px);font-size:15px}
+  .peek{margin:12px auto 20px}
+}
+@media(max-width:700px) and (max-height:600px){
+  .landing #hero h1.tagline{margin-top:12px;font-size:27px}
+  .landing #hero .sub{margin-top:10px;font-size:16px}
+  .landing #hero .cta{margin-top:14px;gap:8px}
+  .landing #hero .cta a{min-height:44px}
+  .landing #hero .watch{margin-top:2px}
+  .peek{margin:4px auto 12px}
+}

@@ -23,7 +23,8 @@ worker+='const wasm64="'+b64(vendor/'webp_enc.wasm')+'";\n'+source('encode.js')
 app=(web/'app.js').read_text()
 zipfn=app[app.index('function zip('):app.index('async function notices(')]
 # The standalone maker has a wordmark without the gallery's sticker bed.
-mark=app[app.index('// Wordmark start'):app.index('// Wordmark end')]
+stickers=(web/'stickers.js').read_text()
+mark=stickers[stickers.index('// Wordmark start'):stickers.index('// Wordmark end')]
 mark=mark[:mark.index(' const eyes=')]+mark[mark.index(' const pops='):]
 script=limits+mark+(web/'player.js').read_text().replace('export ','')+'\n'+zipfn+'\n'+source('input.js')+'\n'+source('package.js')+'\n'+source('maker.js')+'\n'+source('gallery.js')
 assert '</script' not in (script+worker).lower()
