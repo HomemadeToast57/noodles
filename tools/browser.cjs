@@ -180,6 +180,7 @@ async function test(name,url){
    assert(await x()<from-20,'homepage stickers drag');await q.click('#resetStickers');assert.equal(await x(),from)
    await q.locator('.thread').scrollIntoViewIfNeeded()
    await q.waitForFunction(()=>[...document.querySelectorAll('.cheer span')].map(n=>n.textContent).join()==='7,4,3,3,2',null,{timeout:12000})
+   await q.locator('.unpack').scrollIntoViewIfNeeded();await q.waitForSelector('.unpack:not(.shut)');assert.equal(await q.locator('.unpack li:visible').count(),4)
    await q.click('#cheer');assert.equal(await q.locator('#cheer').getAttribute('aria-pressed'),'true')
    await q.click('#watch');assert(await q.locator('#film').isVisible());await q.click('.shut')
    await q.click('#t-swift');assert(await q.locator('#p-swift').isVisible())

@@ -121,7 +121,9 @@
 </section>
 <section class="can pitch" id="idea"><h2>So I’m pitching a standard</h2>
 <p>Regular emoji work everywhere because companies agreed on <a href="https://unicode.org/reports/tr51/#Longer_Term">Unicode</a>. Custom emoji never got that.</p>
-<p>Noodles is my proposal: one file with everything an emoji needs, and one set of rules for every app. I hope the companies behind these apps will support it and help shape it, so this gets easier for all of us.</p></section>
+<p>Noodles is my proposal: one file with everything an emoji needs, and one set of rules for every app. I hope the companies behind these apps will support it and help shape it, so this gets easier for all of us.</p>
+<div class="unpack"><button type="button" class="noodle-file" aria-label="Open hype.noodle again"><span><img src="hype.png" width="58" height="58" alt=""></span><code>hype.noodle</code></button>
+<ul aria-label="Inside hype.noodle"><li><div><code>hype</code></div><b>Name</b></li><li><div><q>A smiling star bouncing</q></div><b>Description</b></li><li><div><img src="hype.png" width="68" height="68" alt="The star, holding still"></div><b>Still</b></li><li><div><img class="move" src="hype-smooth.webp" data-still="hype.png" width="68" height="68" alt="The star, bouncing"></div><b>Animation</b></li></ul></div></section>
 <section class="can" id="features"><h2>What every emoji gets</h2>
 <div class="trio"><div><div class="demo say"><img class="move" src="hype-smooth.webp" data-still="hype.png" width="84" height="84" alt="A smiling star bouncing"><p id="spoken" aria-live="polite">“A smiling star bouncing”</p>
  <div class="pick" role="group" aria-label="Hear this emoji"><button type="button" data-say="hype">Name</button><button type="button" data-say="A smiling star bouncing" aria-pressed="true">Description</button></div></div>
@@ -215,6 +217,19 @@ if(!calm.matches&&'IntersectionObserver' in window&&Element.prototype.animate){
   const r=reacts.find(r=>r.row===e.target);r.pills.forEach((p,k)=>{for(let i=p.others;i<p.all;i++)r.timers.push(setTimeout(join,450+turn*1100+k*640+uneven[i],p))})}),{rootMargin:'0px 0px -18% 0px',threshold:1})
  reacts.forEach((r,n)=>{r.pills.forEach((p,k)=>{p.others=n||k?0:1;count(p)});seen.observe(r.row)})
  calm.addEventListener('change',()=>{seen.disconnect();reacts.forEach(r=>{r.timers.forEach(clearTimeout);r.pills.forEach(p=>{p.others=p.all;count(p)})})})
+}
+// The file in "The idea" opens once when it scrolls into view. Clicking it plays that again.
+const unpack=document.querySelector('.unpack'),file=unpack.querySelector('button'),inside=[...unpack.querySelectorAll('li')]
+function unwrap(){unpack.classList.remove('shut')
+ if(calm.matches||!file.animate)return
+ const box=file.firstElementChild,a=box.getBoundingClientRect(),x=a.left+a.width/2,y=a.top+a.height/2
+ box.animate([{transform:'none'},{transform:'scale(1.12,.86)',offset:.3},{transform:'scale(.94,1.1) rotate(-3deg)',offset:.6},{transform:'none'}],{duration:480,easing:'ease-in-out'})
+ inside.forEach((n,i)=>{n.getAnimations().forEach(m=>m.cancel());const b=n.getBoundingClientRect()
+  n.animate([{transform:`translate(${x-b.left-b.width/2}px,${y-b.top-b.height/2}px) scale(.2)`,opacity:0},{opacity:1,offset:.35},{transform:'none',opacity:1}],{duration:640,delay:190+i*110,easing:'cubic-bezier(.2,1.2,.35,1)',fill:'backwards'})})}
+file.onclick=()=>{cue('open');unwrap()}
+if(!calm.matches&&'IntersectionObserver' in window&&file.animate){unpack.classList.add('shut')
+ const near=new IntersectionObserver(([e])=>{if(e.isIntersecting){near.disconnect();unwrap()}},{threshold:.45});near.observe(unpack)
+ calm.addEventListener('change',()=>{near.disconnect();unpack.classList.remove('shut')})
 }
 const pair=[...document.querySelectorAll('.pair img')]
 async function together(){try{const urls=await Promise.all(pair.map(async i=>URL.createObjectURL(await(await fetch(i.dataset.motion)).blob())));await Promise.all(urls.map(u=>{const x=new Image;x.src=u;return x.decode()}));pair.forEach((i,n)=>i.dataset.motion=urls[n]);if(!calm.matches)requestAnimationFrame(()=>pair.forEach((i,n)=>i.src=urls[n]))}catch{}}

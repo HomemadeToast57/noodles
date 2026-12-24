@@ -124,3 +124,15 @@ p.star{margin-top:12px;color:var(--quiet);font-size:14px}.extra{color:var(--quie
   .landing #hero .watch{margin-top:2px}
   .peek{margin:4px auto 12px}
 }
+/* The file that opens in "The idea". */
+.unpack{margin-top:40px}.unpack code{font-family:ui-monospace,Menlo,monospace}.noodle-file:hover{background:none;color:inherit}
+.noodle-file{position:relative;z-index:1;display:inline-grid;justify-items:center;gap:10px;padding:4px 10px;border:0;border-radius:18px;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.noodle-file span{position:relative;display:grid;place-items:center;width:94px;height:112px;padding-top:12px;border-radius:20px;background:linear-gradient(225deg,transparent 19px,#6335d6 19.5px)}
+.noodle-file span:after{content:"";position:absolute;top:0;right:0;width:27px;height:27px;border-radius:0 0 0 9px;background:linear-gradient(225deg,transparent 49%,#b79bff 50%)}
+.noodle-file code{font-size:15px;font-weight:600}.noodle-file:hover span{translate:0 -3px}.noodle-file span{transition:translate .2s}.noodle-file:focus-visible{outline:3px solid #9772ff;outline-offset:2px}
+.unpack ul{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0 0;padding:0}
+.unpack li{display:grid;grid-template-rows:1fr auto;gap:8px;padding:14px 10px;border-radius:22px;background:var(--soft)}
+.unpack li div{display:grid;place-items:center;min-height:76px}.unpack li b{color:var(--quiet);font-size:14px;font-weight:600}
+.unpack li code{font-size:20px;font-weight:600}.unpack q{font-size:15.5px;line-height:1.35;text-wrap:balance}
+.unpack.shut li{visibility:hidden}
+@media(max-width:600px){.unpack ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
