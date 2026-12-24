@@ -92,20 +92,24 @@ p.star{margin-top:12px;color:var(--quiet);font-size:14px}.extra{color:var(--quie
 .landing .sticker-bed{flex:none;margin-top:auto;margin-bottom:0}
 .landing #hero .watch{width:max-content;margin-bottom:auto}
 .landing #resetStickers{right:4%;bottom:-20px}
-.peek{flex:none;display:grid;place-items:center;width:48px;height:48px;margin:16px auto 24px;border-radius:50%;background:var(--bar,#fff);color:inherit;box-shadow:0 0 0 1px var(--rule),0 6px 18px #1b103318;-webkit-tap-highlight-color:transparent}
+.peek{flex:none;display:flex;align-items:center;gap:8px;width:max-content;min-height:46px;margin:16px auto 24px;padding:0 20px;border-radius:40px;font-size:16px;font-weight:600;text-decoration:none;background:var(--bar,#fff);color:inherit;box-shadow:0 0 0 1px var(--rule),0 6px 18px #1b103318;-webkit-tap-highlight-color:transparent}
 [data-theme=dark] .peek{--bar:var(--control)}
 .peek:hover{color:var(--link)}.peek:focus-visible{outline:3px solid #9772ff;outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){.peek svg{animation:nudge 1.8s ease-in-out infinite}}
 @keyframes nudge{0%,55%,100%{transform:translateY(-1px)}75%{transform:translateY(4px)}}
 @media(min-width:701px){
-  .landing .sticker-bed{width:min(100%,max(835px,92svh))}
-  .landing #hero h1.tagline{margin-top:clamp(18px,3.4svh,40px)}
+  .landing .sticker-bed{width:min(100%,1120px,118svh)}
+  .landing #hero h1.tagline{margin-top:clamp(14px,3svh,36px);font-size:clamp(34px,min(5.4vw,8svh),72px)}
+  .landing #hero .sub{font-size:clamp(18px,2.4svh,21px)}
   .landing #hero .cta{margin-top:clamp(20px,3svh,32px)}
 }
 @media(max-width:700px){
   .landing #hero{--top:60px}
-  .landing #hero h1.tagline{margin-top:clamp(18px,4svh,36px);font-size:clamp(30px,8.6vw,40px)}
-  .landing #hero .sub{max-width:32ch;margin-top:16px;font-size:17px}
+  .landing main{overflow-x:clip}
+  .landing .sticker-bed{width:122%;margin-left:-10%}
+  .landing #resetStickers{right:12%}
+  .landing #hero h1.tagline{margin-top:clamp(18px,4svh,36px);font-size:clamp(30px,9.6vw,52px)}
+  .landing #hero .sub{max-width:32ch;margin-top:16px;font-size:18px}
   .landing #hero .cta{margin-top:clamp(18px,3.6svh,32px);gap:10px}
   .landing #hero .cta a{min-height:48px;padding:0 17px;font-size:15.5px}
   .landing #hero .watch{margin-top:clamp(6px,2svh,18px);font-size:15px}
