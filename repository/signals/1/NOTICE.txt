@@ -1,0 +1,4 @@
+Fluent Emoji Animated. Copyright (c) Microsoft Corporation. MIT license.
+https://github.com/microsoft/fluentui-emoji-animated/tree/daa0365c09795789ed2bc6e8b228c97736cb6669
+Noodles resized the animated PNGs, generated 128 px posters, and converted to GIF and WebP, sampling and retiming as needed. No endorsement is implied.
+Local names, search terms and descriptions by Noodles. See pack.json for per-entry sources and SHA-256 digests.

@@ -1,0 +1,5 @@
+Original green parrot by Geiger Powell. Unlimited use and adaptation per the upstream license notes.
+https://github.com/jmhobbs/cultofthepartyparrot.com/blob/9dd863d2a8862c125e2b982a83e6a6913a5fc649/LICENSE
+Only the original green bird is included. Other works mentioned in the upstream license are outside this pack.
+Source URLs and original SHA-256 digests are recorded per entry in pack.json.
+Noodles added local shortcodes, tags and PNG posters. Where needed we fitted images to a 128 px canvas, converted them to GIF and WebP, and adjusted timing and frame counts to fit the pack limits.

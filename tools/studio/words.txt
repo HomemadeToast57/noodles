@@ -1,0 +1,98 @@
+this THIS violet up agree point
+lgtm LGTM mint label looks good approved review
+yes YES lime pop agree approved
+no NO red pop reject
+shipit SHIP/IT blue label ship release deploy
+brb BRB orange stamp be right back away
+ooo OOO ocean label out of office vacation
+wip WIP orange hazard progress building construction
+approved OK mint stamp approved okay agree
+nailed-it NAILED/IT plum pop great
+thanks THANK/YOU pink pop thankyou grateful
+tldr TL;DR ink label summary
+fyi FYI blue rays info
+asap ASAP red hazard urgent priority
+please PLS pink pop please begging
+fingers-crossed-text PLS/WORK violet pop nervous awkward
+loud-yes YES! mint rays yes agree
+nope-stamp NOPE red stamp no reject
+noted NOTED blue stamp acknowledge
+fixed FIXED mint stamp resolved bug
+on-it ON/IT violet label taking ownership working
+blocked STOP red hazard blocker blocked
+pause HOLD orange label wait pause
+go GO! mint rays lets launch
+merged MERGED violet stamp git pull request
+ready READY mint label review
+review-pr PR? violet label pull request review
+pr-open PR/UP blue up code review
+bug-alert BUG red hazard issue debugging
+deploy DEPLOY ocean label release launch
+shipped SHIP blue stamp deploy release
+hotfix HOT/FIX red hazard patch deploy
+prod PROD red stamp production
+revert UNDO orange label rollback reverse
+rip-text RIP ink stamp dead
+wfh WFH blue label home remote
+afk AFK orange label away offline
+focus FOCUS violet label busy
+busy BUSY red label meeting
+back BACK mint pop returned
+ping PING pink rays reminder
+bump BUMP blue up reminder
+upvote UP mint up vote
+same SAME plum up agree
+ditto DITTO mint up agree
+seconded +2 blue pop agree
+minus1 -1 red pop disagree
+big-win WIN lime rays happy party
+gg GG mint rays good game party
+ggwp GG/WP blue pop good game
+lfg LFG pink rays party happy
+lets-go LET'S/GO! lime pop party happy
+woohoo WOO/HOO orange pop party happy
+yay YAY! pink rays party happy
+omg OMG violet pop wow
+wow WOW orange rays surprise
+lol LOL pink pop happy laughing funny
+lmao LMAO blue rays laughing funny
+haha HA/HA! lime pop happy laughing funny
+oof OOF orange pop awkward
+yikes YIKES red pop awkward
+oops OOPS ocean pop mistake awkward
+welp WELP ink label awkward
+uh-oh UH/OH orange hazard awkward
+what WHAT red rays confused
+why WHY? violet pop question
+wait WAIT orange hazard pause
+help HELP red hazard support
+sos SOS red rays urgent
+send-it SEND/IT blue pop launch
+tgif TGIF plum rays friday party
+finally AT/LAST mint pop relief happy
+you-rock YOU/ROCK pink rays happy thanks
+great-job NICE! mint pop happy work
+kudos KUDOS violet stamp thanks
+chef-kiss CHEF'S/KISS orange pop perfect love
+ily ILY pink pop love
+love-it LOVE/IT pink rays love happy
+aww AWW pink pop love
+sorry SORRY blue stamp awkward
+welcome HI! ocean rays hello
+bye BYE! violet pop goodbye
+good-morning GM orange rays morning hello
+good-night GN violet label night tired
+coffee-break NEED/JAVA brown label coffee tired
+mood MOOD plum stamp tired
+big-same BIG/SAME pink pop agree
+todo TO/DO orange stamp task
+nice-try NICE/TRY blue pop
+try-again RETRY violet label again
+hard-pass PASS red stamp reject
+question ??? ink pop confused
+urgent !!! red rays alert priority
+no-rush NO/RUSH ocean label relax
+all-good ALL/GOOD mint stamp okay
+lets-ship SHIP/IT! pink rays party
+in-review IN/REVIEW violet label pending
+too-real REAL plum pop agree

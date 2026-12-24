@@ -1,0 +1,5 @@
+Twemoji graphics by Twitter, Inc. and other contributors. Licensed under CC BY 4.0.
+https://creativecommons.org/licenses/by/4.0/
+https://github.com/jdecked/twemoji/tree/b6b55fef1e8636b540a6d016a4729ca8cdf2e60b
+Noodles rendered the original SVGs as 128 px transparent PNGs.
+Local names, search terms and descriptions by Noodles. See pack.json for per-entry sources and SHA-256 digests.

@@ -1,0 +1,8 @@
+Meowmoji and Blob Cat Emoji by Nitro Blob Hub.
+Attribution and Apache 2.0 licensing as documented by Luna Mendes in Mewniverse.
+https://gitlab.com/luna/mewniverse/-/blob/master/README.md
+https://gitlab.com/luna/mewniverse/-/blob/master/emoji.csv
+Images retrieved directly from the Discord emoji CDN using the catalog's asset IDs.
+License text from Mewniverse's EMOJI_LICENSE.
+Source URLs and original SHA-256 digests are recorded per entry in pack.json.
+Noodles added local shortcodes, tags and PNG posters. Where needed we fitted images to a 128 px canvas, converted them to GIF and WebP, and adjusted timing and frame counts to fit the pack limits.

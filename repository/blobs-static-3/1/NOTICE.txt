@@ -1,0 +1,6 @@
+Blob Emoji contributors and Google. Apache License 2.0.
+Source https://blobs.gg/join-us
+Archive https://files.lostluma.net/blobs.zip
+Archive SHA-256 55dd3765c1d94917ef59a87a6c68802d39fbc280d836667947b6b0403d7431a0
+See source.member and source.sha256 in pack.json for each original.
+Noodles converted posters to PNG and animations to GIF. Some images were resized, retimed, resampled or recompressed for the web and Slack. Shortcodes and search tags are local.

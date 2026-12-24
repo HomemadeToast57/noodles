@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "noodles": {
+      "command": "uv",
+      "args": ["run", "--script", "/absolute/path/to/Noodles-MCP/server.py"]
+    }
+  }
+}

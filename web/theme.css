@@ -1,0 +1,68 @@
+:root{color-scheme:light}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --night:#141319;
+  --panel:#1f1e26;
+  --control:#282730;
+  --hover:#34323e;
+  --stroke:#383642;
+  --text:#f6f4fa;
+  --muted:#b6b1c3;
+  --violet:#bc9eff;
+  --wash:#35294f;
+  background:var(--night)
+}
+.appearance{display:inline-grid;position:relative;width:36px;height:36px;flex:none;color:inherit}
+.appearance svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.appearance button.theme-trigger{display:grid;place-items:center;border-radius:50%;padding:0;min-width:0;color:inherit}
+.appearance button.theme-trigger:hover,.appearance button.theme-trigger[aria-expanded=true]{background:#8066c51a;color:#7040d9}
+[data-theme=dark] .appearance button.theme-trigger:is(:hover,[aria-expanded=true]){background:var(--control);color:var(--violet)}
+.appearance .theme-trigger:focus-visible{outline:2px solid #9772ff;outline-offset:2px}
+#theme-menu{
+  --focus:#713edb;--choice:#f2edff;--hover-row:#f5f4f8;
+  position:absolute;top:calc(100% + 9px);right:-6px;z-index:60;
+  width:178px;max-height:calc(100dvh - 82px);overflow-y:auto;
+  padding:6px;border:1px solid #19122914;border-radius:19px;
+  background:white;color:#24222a;box-shadow:0 4px 10px #13092809,0 12px 42px #1d133a1c;
+  transform-origin:calc(100% - 24px) top;
+}
+#theme-menu[hidden]{display:none}
+#theme-menu button{
+  display:flex;align-items:center;justify-content:flex-start;gap:11px;width:100%;
+  height:42px;padding:0 12px;color:inherit;border-radius:13px;
+  font:550 15px/1.2 Allo,system-ui,sans-serif;white-space:nowrap;
+}
+#theme-menu button+button{margin-top:2px}
+#theme-menu svg:first-child{width:18px;height:18px}
+#theme-menu svg:last-child{margin-left:auto;stroke-width:2.5;width:17px;visibility:hidden}
+#theme-menu [aria-checked=true] svg:last-child{visibility:visible}
+#theme-menu button:hover{background:var(--hover-row)}
+#theme-menu button[aria-checked=true]{background:var(--choice);color:var(--focus);font-weight:630}
+#theme-menu button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+[data-theme=dark] #theme-menu{
+  --focus:#c7acff;--choice:#40305e;--hover-row:#35333f;
+  color:var(--text);background:#25242d;border-color:#ffffff1a;
+  box-shadow:0 4px 10px #0905112b,0 14px 38px #04020859;
+}
+@media(prefers-reduced-motion:no-preference){
+  #theme-menu:not([hidden]){animation:open-theme .17s cubic-bezier(.2,.9,.28,1.25)}
+  @keyframes open-theme{from{opacity:0;transform:translateY(-4px) scale(.96)}}
+}
+@media(pointer:coarse){#theme-menu button{height:46px}}
+[data-theme=dark] #brand{--rim:#48158c;--edge:#853bff;--sugar:#ff99d1}
+
+/* Shared motion for the gallery, maker and documentation. */
+:root{--ease-out:cubic-bezier(.2,.8,.25,1)}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.still) dialog[open]:not(#makerDialog){animation:sheet-in .22s var(--ease-out)}
+ body:not(.still) dialog[open]::backdrop{animation:veil-in .18s ease-out}
+ body:not(.still) dialog[open].leaving::backdrop{animation:veil-in .135s ease-in reverse}
+ body:not(.still) .theme-trigger svg{animation:appearance-in .22s var(--ease-out)}
+ body:not(.still) :is(.theme-trigger,#theme-menu button){transition:background-color .14s,color .14s}
+ @keyframes appearance-in{from{opacity:.45;transform:rotate(-22deg) scale(.85)}}
+ @keyframes sheet-in{from{opacity:0;transform:translateY(9px) scale(.978)}}
+ @keyframes veil-in{from{opacity:0}to{opacity:1}}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after,dialog::backdrop{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

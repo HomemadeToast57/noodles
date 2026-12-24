@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://usenoodles.dev/make.html">
+<meta name="description" content="Drop in a GIF, SVG, WebP, PNG or JPEG. Make a portable .noodle file and export a version for Slack, right in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Noodles">
+<meta property="og:url" content="https://usenoodles.dev/make.html">
+<meta property="og:title" content="Noodle Maker · Make a custom emoji">
+<meta property="og:description" content="Drop in a GIF, SVG, WebP, PNG or JPEG. Make a portable .noodle file and export a version for Slack, right in your browser.">
+<meta property="og:image" content="https://usenoodles.dev/noodles-hero.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The purple and pink Noodles wordmark surrounded by a smiling star, curious eyes, a heart and a blue flower. An open format for custom emoji.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Noodle Maker · Make a custom emoji">
+<meta name="twitter:description" content="Drop in a GIF, SVG, WebP, PNG or JPEG. Make a portable .noodle file and export a version for Slack, right in your browser.">
+<meta name="twitter:image" content="https://usenoodles.dev/noodles-hero.png">
+<meta name="twitter:image:alt" content="The purple and pink Noodles wordmark surrounded by a smiling star, curious eyes, a heart and a blue flower. An open format for custom emoji.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<script>/*THEME*/</script>
+<title>Noodle Maker · Local emoji converter</title>
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,ICON_PNG">
+<link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml;base64,ICON_SVG">
+<style>/*STYLE*/</style>
+<script>if(top!==self)document.documentElement.classList.add("framed")</script>
+</head>
+<body>
+<header><div class="site"><nav aria-label="Main"><a href="./">Home</a><a href="docs.html">Docs</a><a href="make.html" aria-current="page">Make</a><a href="gallery.html">Gallery</a></nav><div class="right"><span class="appearance"></span><a href="https://github.com/HomemadeToast57/noodles">GitHub ↗</a></div></div><div hidden><a id="brand" href="HOMEURL" aria-label="Noodles home">WORDMARK</a></div></header>
+<main>
+ <section id="start">
+  <h1>Make a <span class="rainbow"><i>.</i><i>n</i><i>o</i><i>o</i><i>d</i><i>l</i><i>e</i></span></h1>
+  <p class="intro">Make a still or animated emoji at the right size.</p>
+  <div class="tools under">
+<button id="help">How it works</button>
+<span class="offline"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg>On device</span>
+</div>
+  <button id="zone" class="zone" aria-label="Choose a PNG, JPEG, GIF, SVG, WebP or .noodle file">
+   <svg class="papers" viewBox="0 0 300 150" aria-hidden="true">
+    <path fill="#fc9141" d="M20 15q2 13 12 14-10 2-12 14-2-12-12-14 10-2 12-14"/>
+    <circle cx="277" cy="103" r="4" fill="#29bb92"/>
+    <path d="M278 17v18m-9-9h18m-15-6 12 12m-12 0 12-12" fill="none" stroke="#9464fd" stroke-width="3" stroke-linecap="round"/>
+    <g transform="translate(-5 0) rotate(-13 103 81)">
+     <rect x="58" y="20" width="91" height="110" rx="16" fill="#7797ff"/>
+     <g fill="#fff"><ellipse cx="94" cy="57" rx="9" ry="14"/><ellipse cx="115" cy="57" rx="9" ry="14"/></g>
+     <g fill="#201f30"><ellipse cx="97" cy="60" rx="5" ry="8"/><ellipse cx="118" cy="60" rx="5" ry="8"/></g>
+     <path d="M97 77q8 9 15-1" stroke="#1f2240" stroke-width="4" fill="none" stroke-linecap="round"/>
+     <text x="103" y="112" text-anchor="middle" fill="#fff">PNG</text>
+    </g>
+    <g transform="translate(5 0) rotate(13 196 82)">
+     <rect x="151" y="20" width="91" height="110" rx="16" fill="#ff889e"/>
+     <path fill="#fff1a4" d="M196 33q2 24 24 27-22 4-24 28-3-24-24-28 21-3 24-27"/>
+     <text x="196" y="112" text-anchor="middle" fill="white">GIF</text>
+    </g>
+   </svg>
+   <strong>Drop an image here</strong>
+   <span class="choose"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 14v4q0 3 3 3h10q3 0 3-3v-4"/></svg>Choose file</span>
+   <small>PNG, JPEG, GIF, SVG, WebP or .noodle</small>
+  </button>
+  <div class="examples"><span>Try a sample</span><button id="demoPng"><img alt="" src="data:image/png;base64,DEMO_PNG">Fire PNG</button><button id="demoGif"><img alt="" src="data:image/gif;base64,DEMO_GIF">Heart GIF</button><button id="demoSvg"><img alt="" src="data:image/svg+xml;base64,DEMO_SVG">Star SVG</button></div>
+ </section>
+ <section id="busy" hidden>
+  <div class="zone"><strong id="status" role="status">Reading file</strong><progress max="100" value="2"></progress><button id="cancel" class="quiet">Cancel</button></div>
+ </section>
+ <section id="ready" hidden>
+  <h1>Your <span class="rainbow"><i>.</i><i>n</i><i>o</i><i>o</i><i>d</i><i>l</i><i>e</i></span></h1>
+  <p id="summary" class="intro"></p>
+  <div class="result">
+   <div class="preview">
+    <div class="views"><button id="play" aria-label="Pause preview">Pause</button><button id="dark">Dark</button></div>
+    <canvas id="big" width="128" height="128" role="img"></canvas>
+    <div class="minis"><canvas width="128" height="128" aria-hidden="true"></canvas><canvas width="128" height="128" aria-hidden="true"></canvas><canvas width="128" height="128" aria-hidden="true"></canvas></div>
+    <label class="pose" id="pose" hidden><span>Still <small>shown when motion is off</small></span><input type="range" id="frame" min="0" step="1" value="0"></label>
+   </div>
+   <div class="details">
+    <label for="shortcode">Emoji name</label><div class="name"><input autocomplete="off" id="shortcode" maxlength="40" spellcheck="false"><span>.noodle</span></div>
+    <label for="description">Alt text</label><input id="description" maxlength="160" autocomplete="off">
+    <div id="parts"></div>
+    <button class="choose" id="save"><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 15v3q0 3 3 3h10q3 0 3-3v-3"/></svg>Download .noodle</button>
+    <button id="slack">Download for Slack <span id="slackFormat"></span></button>
+   </div>
+  </div>
+  <p id="timing"></p><button id="again" class="quiet">Choose another file</button>
+ </section>
+ <p id="error" role="alert"></p>
+ <input type="file" id="input" hidden accept=".png,.jpg,.jpeg,image/png,image/jpeg,.gif,.svg,.webp,.noodle,image/gif,image/webp,image/svg+xml">
+</main>
+<footer>Everything runs in this browser. Your files stay on this device.</footer>
+<dialog aria-labelledby="about"><button id="close" aria-label="Close">×</button>
+ <h2 id="about">How it works</h2>
+ <p>Drop in a PNG, JPEG, GIF, WebP or self-contained SVG. You can also paste an image or reopen a .noodle.</p>
+ <p>Large images are resized automatically to fit a square up to 256 × 256. It keeps the proportions and uses transparent padding. For animations it tries smaller sizes before cutting frames. Loops outside 0.08–5 seconds are retimed to fit. Scripts, external assets and some complex SVG features aren’t supported.</p>
+ <p>Use Download .noodle for apps that import Noodles. Every file contains a PNG and a small JSON manifest. Animated files add a looping WebP and can include a matching SVG.</p>
+ <p>For Slack, choose Download for Slack. The Maker fits a PNG or GIF under 128 KB and keeps GIFs to 50 frames or fewer. Upload it in Slack’s Add Emoji dialog.</p>
+ <p>Nothing is sent to a server. Keep your original and only share artwork you have permission to use.</p>
+ <details><summary>Open source credits</summary><pre>CREDITS</pre></details>
+</dialog>
+<script type="text/plain" id="worker">WORKER_CODE</script>
+<script>/*CUES*/</script>
+<script type="module">APP_CODE</script>
+</body></html>

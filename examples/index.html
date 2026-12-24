@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Noodles · JavaScript example</title>
+<style>
+  body { margin: 10vh auto; padding: 0 20px; max-width: 32rem; font: 16px/1.6 system-ui; color: #221e30 }
+  p { display: flex; align-items: center; gap: 16px; padding: 24px; background: #f6f3ff; border-radius: 16px }
+</style>
+<h1>Preview a Noodle</h1>
+<label>Choose <b>hype.noodle</b> or <b>fire.noodle</b> from this folder.<br>
+  <input type="file" accept=".noodle">
+</label>
+<p aria-live="polite">
+  <picture hidden>
+    <source type="image/webp" media="(prefers-reduced-motion: no-preference)">
+    <img width="64" height="64" alt="">
+  </picture>
+  <span>Waiting for a sample…</span>
+</p>
+<script src="read-noodle.js"></script>
+<script>
+  const picture = document.querySelector('picture')
+  const source = document.querySelector('source')
+  const image = document.querySelector('img')
+  const label = document.querySelector('span')
+
+  document.querySelector('input').onchange = async event => {
+    const [file] = event.target.files
+    if (!file) return
+    try {
+      const { name, alt, still, animation } = readNoodle(await file.arrayBuffer())
+      URL.revokeObjectURL(image.src)
+      URL.revokeObjectURL(source.srcset)
+      source.srcset = animation ? URL.createObjectURL(animation) : ''
+      image.src = URL.createObjectURL(still)
+      image.alt = alt
+      label.textContent = ':' + name + ':'
+      picture.hidden = false
+    } catch {
+      picture.hidden = true
+      label.textContent = 'Could not read this sample. Try one from the starter kit.'
+    }
+  }
+</script>
+</html>

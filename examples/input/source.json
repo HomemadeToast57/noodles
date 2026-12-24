@@ -1,0 +1,8 @@
+{
+  "name": "Dance Club",
+  "author": "Noodles Studio",
+  "license": "MIT",
+  "emoji": {
+    "dance": {"alt": "A dancing yellow noodle", "tags": ["yay", "party"]}
+  }
+}

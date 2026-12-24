@@ -1,0 +1,11 @@
+{
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tools/maker/core.test.mjs && node tools/test.mjs",
+    "docs": "node tools/docs/build.cjs"
+  },
+  "devDependencies": {
+    "marked": "17.0.5"
+  }
+}

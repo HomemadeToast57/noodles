@@ -1,0 +1,5 @@
+{
+  "repositories": {"noodles": "../repository"},
+  "refresh_seconds": 300,
+  "workspaces": {}
+}

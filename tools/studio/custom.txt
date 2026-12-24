@@ -1,0 +1,4 @@
+confetti|Colorful confetti falling|party congrats happy celebrat
+rainbow-spinner|A multicolor spinning wheel|loading waiting rainbow busy
+typing|Three bouncing dots in a chat bubble|typing waiting chat work
+progress|A progress bar filling and emptying|loading waiting work

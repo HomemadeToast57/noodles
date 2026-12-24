@@ -1,0 +1,5 @@
+Animated lettering by Noodles Studio. The source digest identifies tools/studio/words.py. Look up each design in tools/studio/words.txt.
+Barlow Condensed Black by the Barlow Project Authors, SIL Open Font License 1.1.
+https://github.com/google/fonts/tree/main/ofl/barlowcondensed
+Only rendered lettering is included in the pack.
+Local names, search terms and descriptions by Noodles. See pack.json for per-entry sources and SHA-256 digests.

@@ -1,0 +1,1 @@
+Original drawings and animation by Noodles Studio. The source digest identifies tools/studio/reactions.cjs in the Noodles repository. Each design key identifies a drawing in that file.

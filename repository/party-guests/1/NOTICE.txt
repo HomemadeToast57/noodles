@@ -1,0 +1,7 @@
+Party Blob and Party Blob Cat by the Blob Emoji community (https://blobs.gg/).
+Distributed under the Apache License, Version 2.0. See LICENSE.txt.
+GIFs preserved unchanged from the guest collection at
+https://github.com/jmhobbs/cultofthepartyparrot.com/tree/9dd863d2a8862c125e2b982a83e6a6913a5fc649/guests/hd
+The project identifies Party Blob in its LICENSE and credits Party Blob Cat to blobs.gg in commit df798ca5754898bd1568401d79aa971b237d919a.
+Noodles added PNG stills, lossless WebP previews, shortcodes and metadata.
+See pack.json for individual source URLs and SHA-256 hashes.

@@ -1,0 +1,4 @@
+Devicon by konpa and contributors. Copyright (c) 2015 konpa.
+https://github.com/devicons/devicon/tree/32fe1d3b3f36ad11f90ab94f7db59738139c2bf6
+Noodles rendered these SVGs to transparent PNGs for identifying the named products. Each logo and trademark remains the property of its owner. Check the respective brand guidelines for your use. No endorsement is implied.
+Local names, search terms and descriptions by Noodles. See pack.json for per-entry sources and SHA-256 digests.
