@@ -178,6 +178,8 @@ async function test(name,url){
    await heart.scrollIntoViewIfNeeded();const h=await heart.boundingBox(),hx=h.x+h.width*.7,hy=h.y+h.height/2
    await q.mouse.move(hx,hy);await q.mouse.down();await q.mouse.move(hx-50,hy,{steps:5});await q.mouse.up()
    assert(await x()<from-20,'homepage stickers drag');await q.click('#resetStickers');assert.equal(await x(),from)
+   await q.locator('.thread').scrollIntoViewIfNeeded()
+   await q.waitForFunction(()=>[...document.querySelectorAll('.cheer span')].map(n=>n.textContent).join()==='7,4,3,3,2',null,{timeout:12000})
    await q.click('#cheer');assert.equal(await q.locator('#cheer').getAttribute('aria-pressed'),'true')
    await q.click('#watch');assert(await q.locator('#film').isVisible());await q.click('.shut')
    await q.click('#t-swift');assert(await q.locator('#p-swift').isVisible())
