@@ -8,7 +8,7 @@
 </a>
 
 <p align="center">
-  <strong>An open format for custom emoji, still or animated.</strong><br>
+  <strong>An open format for custom emoji.</strong><br>
   <sub>Made by <a href="https://jacksinger.dev/">Jack Singer</a></sub>
 </p>
 
