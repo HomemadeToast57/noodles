@@ -8,4 +8,4 @@ If you’re building support for Noodles in your own app, we’d especially love
 
 Noodles is starting out with **external pull requests closed**. For now, only repository collaborators can open pull requests.
 
-As Noodles grows, we’re open to sharing stewardship of the standard with the people and teams who adopt it.
+Noodles was created and is currently maintained by [Jack Singer](https://jacksinger.dev/). As Noodles grows, we’re open to sharing stewardship of the standard with the people and teams who adopt it.
