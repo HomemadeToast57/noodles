@@ -1,0 +1,47 @@
+#join{--surface:#fff;--bar-ink:#211c2e;max-width:890px;padding:clamp(10px,3vh,36px) 0 24px}
+[data-theme=dark] #join{--surface:#383541;--bar-ink:#fff}
+#join h2 + p{max-width:450px;line-height:1.45;font-size:clamp(16px,2vw,19px)}
+#join .cta{margin:0}
+#join .cta a{gap:7px;transition:transform .18s,background-color .2s}
+#join .cta a:hover{transform:translateY(-2px)}
+#join .cta a:active{transform:scale(.98)}
+#join .cta .ghost:hover{background:var(--soft)}
+#join .cta .ghost svg{transition:transform .18s}
+#join .cta .ghost:hover svg{transform:translate(2px,-2px)}
+#join .wish-caption{font-size:15px;line-height:1.45;max-width:49ch;margin-top:16px}
+
+.wish-track{--size:clamp(52px,13.4vw,76px);--top:calc(var(--size) + 14px);margin:32px auto 36px;display:flex;position:relative;max-width:605px;align-items:flex-start}
+.wish-track:before{content:"";position:absolute;top:var(--top);left:8.33%;right:8.33%;height:3px;background:radial-gradient(circle,color-mix(in srgb,var(--quiet) 29%,transparent) 1px,transparent 1.55px) center/9px 3px repeat-x;pointer-events:none}
+#join .wish-app{padding:calc(var(--top) + 26px) 0 8px;flex:1;min-width:0;height:calc(var(--top) + 112px);flex-direction:column;gap:12px;font-size:15px;line-height:1.2;letter-spacing:-.02em;font-weight:550;color:var(--quiet);transition:color .2s;touch-action:manipulation;border-radius:20px;user-select:none}
+#join .wish-app:focus-visible{outline-offset:0}
+#join .wish-app[aria-pressed=true]{font-weight:690;color:var(--bar-ink)}
+.wish-app img{--mono:0;--sat:1;object-fit:contain;width:clamp(25px,7.7vw,37px);height:clamp(25px,7.7vw,37px);opacity:.8;pointer-events:none;filter:grayscale(var(--sat)) invert(var(--mono));transition:filter .2s,opacity .2s,transform .32s cubic-bezier(.2,1.65,.32,1)}
+.wish-app[aria-pressed=true] img{--sat:0;opacity:1;transform:translateY(-2px) scale(1.1) rotate(-5deg)}
+.wish-app .mark-linear{border-radius:24%}
+[data-theme=dark] .wish-app img:is(.mark-github,.mark-notion,.mark-linear){--mono:1}
+[data-theme=dark] .wish-app img:not(.mark-github,.mark-notion,.mark-linear){filter:grayscale(var(--sat)) brightness(calc(1 + .45 * var(--sat)))}
+
+.wish-flight{position:absolute;top:0;left:var(--position,8.33333%);width:var(--size);transform:translateX(-50%);pointer-events:none;transition:left .36s cubic-bezier(.3,0,.45,1)}
+.wish-flight:after{content:"";position:absolute;top:calc(var(--top) - 2px);height:6px;width:40%;left:30%;background:color-mix(in srgb,var(--link) 45%,var(--surface));border-radius:50%}
+.wish-flight picture,.wish-flight img{display:block;width:100%;height:auto;user-select:none}
+.wish-flight svg{position:absolute;width:24%;top:10%;left:-12%;rotate:14deg}
+.wish-flight svg:last-child{width:18%;top:64%;left:93%;rotate:-14deg}
+.wish-flight svg:last-child path{fill:#ff4591}
+@media(max-width:640px){
+  #join{padding-top:14px}
+  .wish-track{margin:26px auto}
+  #join .wish-app{height:calc(var(--top) + 88px);gap:10px;font-size:clamp(11px,3.1vw,15px)}
+  .wish-flight svg:first-child{left:-4%}
+  .wish-flight svg:last-child{left:87%}
+  #join .wish-caption{max-width:36ch;font-size:14px}
+  #join .cta a{font-size:15px;height:45px;padding:0 15px}
+}
+@media(max-width:480px){
+  #join .cta{flex-direction:column;align-items:center;gap:4px}
+  #join .cta .ghost{border:none;height:42px;color:var(--link)}
+  #join .cta .go{width:214px}
+  #join .wish-caption{margin-top:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  #join *,#join *:before{transition:none!important;animation:none!important}
+}

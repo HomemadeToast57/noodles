@@ -1,0 +1,7 @@
+These marks identify the apps in the invitation. Each belongs to its respective owner. No endorsement is implied.
+
+Linear — https://linear.app/static/favicon.svg?v=2
+Discord — Discord brand mark from the Noodles launch assets
+Microsoft Teams — https://commons.wikimedia.org/wiki/File:Microsoft_Office_Teams_(2025%E2%80%93present).svg
+
+Slack, Notion and GitHub come from the apps/1 Noodle Pack. See repository/apps/1/NOTICE.txt.
