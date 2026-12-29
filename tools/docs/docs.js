@@ -53,7 +53,7 @@ function route() {
   const [id] = location.hash.slice(1).split('/')
   current = articles.find(article => article.id === id) || articles[0]
   for (const article of articles) article.hidden = article !== current
-  document.title = current.dataset.label + ' · Noodles Docs'
+  document.title = current.id === 'start' ? 'Noodles docs · Custom emoji file format and libraries' : current.dataset.label + ' · Noodles Docs'
   $('#group').textContent = current.dataset.group
   for (const link of all('#sections a')) {
     if (link.hash === '#' + current.id) link.setAttribute('aria-current', 'page')

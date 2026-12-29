@@ -29,10 +29,15 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           python3 -m pip install Pillow==13.0.0
+          npm run docs
           python3 tools/libraries.py
           node tools/test.mjs
+          node tools/test-discovery.mjs
           cp -R web _site
           cp LICENSE _site/
+          test -s _site/llms.txt
+          test -s _site/llms-full.txt
+          test -s _site/sitemap.xml
           test -s _site/libraries/gallery.json
           test -s _site/libraries/imports.json
       - uses: actions/upload-pages-artifact@v4

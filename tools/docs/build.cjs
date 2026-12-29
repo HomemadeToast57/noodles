@@ -23,6 +23,7 @@ const pages = [
 const reader = read('examples/read-noodle.js')
 const code = (lang, content) => '```' + lang + '\n' + content + '\n```'
 const preview = local('preview.html')
+const documents = []
 const articles = pages.map(([group, id, title, file]) => {
   const md = read(file)
     .replace('<!-- reader -->', () => code('js', reader))
@@ -30,6 +31,7 @@ const articles = pages.map(([group, id, title, file]) => {
     .replace('<!-- python -->', () => code('python', read('examples/read_noodle.py').split('if __name__')[0].trim()))
     .replace('<!-- swift -->', () => code('swift', read('examples/ReadNoodle.swift')))
     .replace('<!-- kotlin -->', () => code('kotlin', read('examples/ReadNoodle.kt')))
+  documents.push({id, title, md})
   const html = highlight(marked.parse(md))
     .replace('<!-- preview -->', () => preview)
     .replaceAll('href="../SPEC.md"', 'href="#libraries"')
@@ -40,16 +42,18 @@ const articles = pages.map(([group, id, title, file]) => {
     .replace('href="examples/read_noodle.py"', 'href="#python"')
     .replace('href="examples/ReadNoodle.swift"', 'href="#swift"')
     .replace('href="examples/ReadNoodle.kt"', 'href="#kotlin"')
-    .replace(/href="examples\/(fire|hype).noodle"/g, 'href="#start" download="$1.noodle"')
+    .replace(/href="examples\/(fire|hype).noodle"/g, 'href="libraries/examples/$1.noodle" download="$1.noodle"')
     .replaceAll('<table>', '<div class="scroll"><table>').replaceAll('</table>', '</table></div>')
-  return `<article hidden id="${id}" data-group="${group}" data-label="${title}" data-source="${file}">
+  return `<article id="${id}" data-group="${group}" data-label="${title}" data-source="${file}">
 ${html}<template>${md.replaceAll('&','&amp;').replaceAll('<','&lt;')}</template></article>`
 }).join('\n')
+require('./discovery.cjs')(documents)
 const logo = read('web/gallery.html').split('aria-label="Noodles home">')[1].split('</button>')[0]
 const samples = Object.fromEntries(['hype','fire'].map(name => [name, base64('examples/'+name+'.noodle')]))
 // Bundle the same reader and player for the downloadable, offline docs.
 const playback = ['player','core','demo'].map(name => read('web/'+name+'.js')
   .replace(/^import .+$/gm,'').replaceAll('export ','')).join('\n')
-const parts = { articles, logo, repo, theme: read('web/theme.js'), cues: read('web/cuelume.js') + '\n' + read('web/cues.js'), css: read('web/theme.css') + '\n' + local('style.css'), script: local('docs.js'), playback, samples: JSON.stringify(samples) }
+const plainLinks = documents.map(({id, title}) => `<a href="#${id}">${title}</a>`).join(' · ')
+const parts = { articles, plainLinks, logo, repo, theme: read('web/theme.js'), cues: read('web/cuelume.js') + '\n' + read('web/cues.js'), css: read('web/theme.css') + '\n' + local('style.css'), script: local('docs.js'), playback, samples: JSON.stringify(samples) }
 const page = local('template.html').replace(/{{(\w+)}}/g, (_,key) => parts[key]) + '\n'
 fs.writeFileSync(path.join(root, 'web/docs.html'), page)

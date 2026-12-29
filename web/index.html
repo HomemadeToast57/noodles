@@ -3,12 +3,14 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <link rel="canonical" href="https://usenoodles.dev/">
-<meta name="description" content="A custom emoji should be more than an image with a name. Noodles is an open standard for emoji that can be described, held still and moved between apps.">
+<link rel="describedby" href="https://usenoodles.dev/llms.txt">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://usenoodles.dev/#website","url":"https://usenoodles.dev/","name":"Noodles","description":"Noodles is a proposed open standard for custom emoji. Share a name, alt text, a still PNG and an optional WebP animation in one portable .noodle file.","inLanguage":"en","creator":{"@type":"Person","name":"Jack Singer","url":"https://jacksinger.dev/"},"sameAs":"https://github.com/HomemadeToast57/noodles"}</script>
+<meta name="description" content="Noodles is a proposed open standard for custom emoji. Share a name, alt text, a still PNG and an optional WebP animation in one portable .noodle file.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Noodles">
 <meta property="og:url" content="https://usenoodles.dev/">
 <meta property="og:title" content="Noodles · An open format for custom emoji">
-<meta property="og:description" content="A custom emoji should be more than an image with a name. Noodles is an open standard for emoji that can be described, held still and moved between apps.">
+<meta property="og:description" content="Noodles is a proposed open standard for custom emoji. Share a name, alt text, a still PNG and an optional WebP animation in one portable .noodle file.">
 <meta property="og:image" content="https://usenoodles.dev/noodles-hero.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
@@ -16,7 +18,7 @@
 <meta property="og:image:alt" content="The purple and pink Noodles wordmark surrounded by a smiling star, curious eyes, a heart and a blue flower. An open format for custom emoji.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Noodles · An open format for custom emoji">
-<meta name="twitter:description" content="A custom emoji should be more than an image with a name. Noodles is an open standard for emoji that can be described, held still and moved between apps.">
+<meta name="twitter:description" content="Noodles is a proposed open standard for custom emoji. Share a name, alt text, a still PNG and an optional WebP animation in one portable .noodle file.">
 <meta name="twitter:image" content="https://usenoodles.dev/noodles-hero.png">
 <meta name="twitter:image:alt" content="The purple and pink Noodles wordmark surrounded by a smiling star, curious eyes, a heart and a blue flower. An open format for custom emoji.">
 <meta property="og:video" content="https://usenoodles.dev/noodles-hero.mp4">
@@ -26,7 +28,7 @@
 <meta property="og:video:height" content="630">
 <script src="theme.js"></script>
 <link rel="stylesheet" href="theme.css">
-<title>Noodles · Open emoji format</title>
+<title>Noodles · An open format for custom emoji</title>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -137,7 +139,7 @@
 <div><div class="demo row"><i class="hype" style="width:84px"><canvas width="128" height="128" data-noodle="examples/hype" role="img" aria-label="A smiling star bouncing"></canvas></i><i class="hype" style="width:84px"><canvas width="128" height="128" data-noodle="examples/hype" role="img" aria-label="A smiling star bouncing"></canvas></i><i class="hype" style="width:84px"><canvas width="128" height="128" data-noodle="examples/hype" role="img" aria-label="A smiling star bouncing"></canvas></i></div>
  <h3>Copies in step</h3><p>Every copy on screen can move together, even one that joins late.</p></div></div></section>
 <section class="can tech" id="code"><h2>It’s easy to support</h2>
-<p class="lead">A .noodle is a plain ZIP. Your app can read one in a few lines.</p>
+<p class="lead">A .noodle file is a ZIP containing a name, alt text, a still PNG and an optional WebP animation.</p>
 <div class="anatomy"><div class="demo listing"><div class="fname"><i class="hype" style="width:44px"><canvas width="128" height="128" data-noodle="examples/hype" role="img" aria-label="A smiling star bouncing"></canvas></i><b>hype.noodle</b><span>309 KB</span></div>
 <table><thead><tr><th>File</th><th>Size</th><th>Contents</th></tr></thead><tbody>
 <tr><th>manifest.json</th><td>60 B</td><td>Version, name and description</td></tr>
@@ -170,7 +172,7 @@ imageView.accessibilityLabel = noodle.alt</code></pre>
 <span class="kw">val</span> media = <span class="kw">if</span> (reduced) noodle.still <span class="kw">else</span> noodle.animation ?: noodle.still
 
 imageView.contentDescription = noodle.alt</code></pre></div>
-<p class="note">Taking uploads? Check the <a href="docs.html#validation">size and safety limits</a>.</p></section>
+<p class="note">Taking uploads? Check the <a href="docs.html#validation">size and safety limits</a>. Sharing a collection? <a href="docs.html#libraries">Host your own library</a>.</p></section>
 <section id="join" class="ask" aria-label="Invitation to app teams">
    <h2>What if your emoji could<br>come with you?</h2>
    <p>Imagine taking your team’s favorite emoji from one app to the next, inside jokes and all.</p>

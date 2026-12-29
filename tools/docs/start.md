@@ -1,6 +1,6 @@
 # Getting started
 
-Noodles is an open format for custom emoji. Import one `.noodle` file and use it in your app’s picker, messages and reactions.
+Noodles is a proposed open standard for custom emoji. A `.noodle` file keeps an emoji’s name, alt text, still image and optional animation together so apps can import it without losing that information.
 
 <!-- preview -->
 
@@ -34,3 +34,17 @@ image.src = URL.createObjectURL(media)
 See the [complete JavaScript example](#javascript) for URL cleanup and automatic motion preferences, or read a file with [Python](#python), [Swift](#swift) or [Kotlin](#kotlin).
 
 Check the [validation limits](#validation) before accepting uploads. The [Maker](make.html), [gallery](gallery.html) and [agent search](#agents) are examples of apps using the format.
+
+## Common questions
+
+### What’s inside a .noodle file?
+
+It’s a ZIP archive containing `manifest.json` and `static.png`. Animated emoji also include `animated.webp`. The WebP stores the timing for each frame.
+
+### Can I use a Noodle in Slack?
+
+Use the Slack export in the [gallery](gallery.html) or [Maker](make.html). Upload the exported GIF or PNG as a custom emoji in Slack. The original `.noodle` keeps the description and still image together for apps that support the format.
+
+### Can my team host its own emoji?
+
+Yes. Put your files and an [index.json](libraries/examples/index.json) in one folder on an HTTPS server. Share the folder URL with an app that supports [Libraries](#libraries). The app controls storage and access. The Noodles gallery reads public libraries without signing in.

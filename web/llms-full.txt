@@ -1,0 +1,496 @@
+# Noodles documentation
+
+> Noodles is a proposed open standard for portable custom emoji, created by Jack Singer.
+
+[Read online](https://usenoodles.dev/docs.html)
+
+---
+
+# Getting started
+
+Noodles is a proposed open standard for custom emoji. A `.noodle` file keeps an emoji’s name, alt text, still image and optional animation together so apps can import it without losing that information.
+
+[Animated sample](https://usenoodles.dev/libraries/examples/hype.noodle) · [Still sample](https://usenoodles.dev/libraries/examples/fire.noodle)
+
+## What to implement
+
+[Core](https://usenoodles.dev/docs.html#core) defines one `.noodle` file with a name, alt text, a PNG and an optional looping WebP. Start here to support individual emoji.
+
+[Libraries](https://usenoodles.dev/docs.html#libraries) lets an app import a whole folder of emoji from one URL. Add this only if you want to share collections.
+
+Your app keeps its own picker, storage and permissions.
+
+## Try it locally
+
+[Download starter kit](https://usenoodles.dev/Noodles-Starter.zip) [Read the standard](https://usenoodles.dev/docs.html#core)
+
+Unzip the kit and open `examples/index.html` in your browser. Choose `hype.noodle` for the bouncing star or `fire.noodle` for a still. Both work offline with no server or package install.
+
+## Show an emoji
+
+Load `read-noodle.js` from the kit. Given a file from the picker and an image element, this is enough to display a trusted sample.
+
+```js
+const { alt, still, animation } = readNoodle(await file.arrayBuffer())
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const media = animation && !reduced.matches ? animation : still
+
+image.alt = alt
+image.src = URL.createObjectURL(media)
+```
+
+See the [complete JavaScript example](https://usenoodles.dev/docs.html#javascript) for URL cleanup and automatic motion preferences, or read a file with [Python](https://usenoodles.dev/docs.html#python), [Swift](https://usenoodles.dev/docs.html#swift) or [Kotlin](https://usenoodles.dev/docs.html#kotlin).
+
+Check the [validation limits](https://usenoodles.dev/docs.html#validation) before accepting uploads. The [Maker](https://usenoodles.dev/make.html), [gallery](https://usenoodles.dev/gallery.html) and [agent search](https://usenoodles.dev/docs.html#agents) are examples of apps using the format.
+
+## Common questions
+
+### What’s inside a .noodle file?
+
+It’s a ZIP archive containing `manifest.json` and `static.png`. Animated emoji also include `animated.webp`. The WebP stores the timing for each frame.
+
+### Can I use a Noodle in Slack?
+
+Use the Slack export in the [gallery](https://usenoodles.dev/gallery.html) or [Maker](https://usenoodles.dev/make.html). Upload the exported GIF or PNG as a custom emoji in Slack. The original `.noodle` keeps the description and still image together for apps that support the format.
+
+### Can my team host its own emoji?
+
+Yes. Put your files and an [index.json](https://usenoodles.dev/libraries/examples/index.json) in one folder on an HTTPS server. Share the folder URL with an app that supports [Libraries](https://usenoodles.dev/docs.html#libraries). The app controls storage and access. The Noodles gallery reads public libraries without signing in.
+
+---
+
+# Noodles Core
+
+One `.noodle` holds one custom emoji. It’s a ZIP with uncompressed files at the root.
+
+| File | Contents |
+| --- | --- |
+| `manifest.json` | Name and alt text in UTF-8 JSON |
+| `static.png` | A square still image, 1–256 pixels per side |
+| `animated.webp` | For animated emoji only. Loops forever at the same dimensions as the PNG. |
+
+## Manifest
+
+```json
+{"version":1,"name":"hype","alt":"A smiling star bouncing"}
+```
+
+Require version `1` as an integer. The suggested shortcode `name` must match `^[a-z][a-z0-9_-]{0,39}$`. Use 1–160 Unicode code points of nonblank plain text for `alt`. Ignore extra keys.
+
+## Display
+
+Check the [validation limits](https://usenoodles.dev/docs/validation.md) before importing. Use `alt` for accessibility. Show the PNG unless animation is available and motion is enabled. The app handles storage, duplicates and name conflicts.
+
+## Timing
+
+The WebP frame delays define the loop. To synchronize copies, use a shared clock and select the frame at `clockMs % loopDurationMs`.
+
+[Still sample](https://usenoodles.dev/libraries/examples/fire.noodle) · [Animated sample](https://usenoodles.dev/libraries/examples/hype.noodle) · [JavaScript](https://github.com/HomemadeToast57/noodles/blob/main/examples/index.html) · [Python](https://github.com/HomemadeToast57/noodles/blob/main/examples/read_noodle.py) · [Swift](https://github.com/HomemadeToast57/noodles/blob/main/examples/ReadNoodle.swift) · [Kotlin](https://github.com/HomemadeToast57/noodles/blob/main/examples/ReadNoodle.kt)
+
+---
+
+# Noodles Libraries
+
+A library is a folder of [Core files](https://usenoodles.dev/docs/core.md) and one `index.json`. Share the folder URL.
+
+## Publish
+
+Save this UTF-8 JSON as `index.json` in the same folder as `hype.noodle` and `fire.noodle`.
+
+```json
+{
+  "version": 1,
+  "name": "Team emoji",
+  "noodles": ["hype.noodle", "fire.noodle"]
+}
+```
+
+Use integer version `1` and a nonblank library name of up to 80 Unicode code points. Each filename must match the emoji’s manifest name plus `.noodle`. List unique filenames in display order.
+
+A library can list any number of emoji. Each client decides how large an index to accept and how many files to fetch or cache. Each emoji has [its own size limits](https://usenoodles.dev/docs/validation.md).
+
+## Import
+
+Read `index.json` from the folder URL or use its direct URL. Ignore extra keys. Check the filenames before making requests. Fetch only listed files from that folder, as needed, and [validate each one](https://usenoodles.dev/docs/validation.md) before use. The app handles duplicates, name conflicts and updates.
+
+For public hosting, use HTTPS and allow cross-origin reads for browser clients that need them.
+
+## How a browser displays an emoji
+
+1. The app requests `https://example.org/emoji/index.json`. The filenames are enough to search by name.
+2. When `hype` scrolls into view, the app resolves `hype.noodle` relative to the index URL. It calls `fetch("https://example.org/emoji/hype.noodle")` and reads the ZIP entries in memory.
+3. It uses `manifest.json` for the name and alt text. It passes the bytes of `animated.webp` to the browser as an image, or uses `static.png` for a still.
+
+Both images travel inside `hype.noodle`. The browser needs no separate WebP request. If the app already knows the file URL, it can skip the index.
+
+---
+
+# JavaScript
+
+Preview a trusted Noodle in a browser with two files and no dependencies.
+
+## Run the example
+
+[Download the starter kit](https://usenoodles.dev/Noodles-Starter.zip), unzip it and open `examples/index.html`. Pick either sample from the same folder. The browser reads the file locally.
+
+## Display an emoji
+
+Load `read-noodle.js` before the example script. The picture element picks WebP when available and motion is enabled. Its PNG fallback works for every Noodle.
+
+```html
+<h1>Preview a Noodle</h1>
+<label>Choose <b>hype.noodle</b> or <b>fire.noodle</b> from this folder.<br>
+  <input type="file" accept=".noodle">
+</label>
+<p aria-live="polite">
+  <picture hidden>
+    <source type="image/webp" media="(prefers-reduced-motion: no-preference)">
+    <img width="64" height="64" alt="">
+  </picture>
+  <span>Waiting for a sample…</span>
+</p>
+<script src="read-noodle.js"></script>
+<script>
+  const picture = document.querySelector('picture')
+  const source = document.querySelector('source')
+  const image = document.querySelector('img')
+  const label = document.querySelector('span')
+
+  document.querySelector('input').onchange = async event => {
+    const [file] = event.target.files
+    if (!file) return
+    try {
+      const { name, alt, still, animation } = readNoodle(await file.arrayBuffer())
+      URL.revokeObjectURL(image.src)
+      URL.revokeObjectURL(source.srcset)
+      source.srcset = animation ? URL.createObjectURL(animation) : ''
+      image.src = URL.createObjectURL(still)
+      image.alt = alt
+      label.textContent = ':' + name + ':'
+      picture.hidden = false
+    } catch {
+      picture.hidden = true
+      label.textContent = 'Could not read this sample. Try one from the starter kit.'
+    }
+  }
+</script>
+</html>
+```
+
+## Read the archive
+
+Core stores each file uncompressed. This small reader walks local ZIP headers and returns two image blobs, a suggested name and a description. For user uploads, use a full ZIP reader and enforce the [validation limits](https://usenoodles.dev/docs.html#validation) first.
+
+```js
+// For trusted samples only. Enforce VALIDATION.md before accepting uploads.
+function readNoodle(buffer) {
+  // Core uses stored ZIP entries. Their bytes follow each local header.
+  const view = new DataView(buffer)
+  const text = new TextDecoder('utf-8', { fatal: true })
+  const files = new Map()
+  let offset = 0
+  while (view.getUint32(offset, true) === 0x04034b50) {
+    if (view.getUint16(offset + 6, true) || view.getUint16(offset + 8, true)) {
+      throw new Error('Expected a stored ZIP entry with zero flags')
+    }
+    const size = view.getUint32(offset + 18, true)
+    const length = view.getUint16(offset + 26, true)
+    const name = text.decode(new Uint8Array(buffer, offset + 30, length))
+    offset += 30 + length + view.getUint16(offset + 28, true)
+    files.set(name, new Uint8Array(buffer, offset, size))
+    offset += size
+  }
+
+  const { version, name, alt } = JSON.parse(text.decode(files.get('manifest.json')))
+  if (version !== 1 || !files.has('static.png')) throw new Error('Invalid Noodle')
+  const still = new Blob([files.get('static.png')], { type: 'image/png' })
+  const animation = files.has('animated.webp')
+    ? new Blob([files.get('animated.webp')], { type: 'image/webp' })
+    : null
+  return { name, alt, still, animation }
+}
+```
+
+## Reuse images
+
+Keep one object URL per image while it’s on screen. Revoke it after the last copy is removed. See [Playback](https://usenoodles.dev/docs.html#playback) for timing across copies.
+
+---
+
+# Python
+
+Python’s standard library includes a ZIP reader, so you can inspect an emoji or extract its images without installing packages.
+
+## Run the example
+
+Unzip the [starter kit](https://usenoodles.dev/Noodles-Starter.zip) and run either command from its root folder.
+
+```sh
+python3 examples/read_noodle.py
+python3 examples/read_noodle.py examples/fire.noodle
+```
+
+Open `examples/preview/index.html` after each run. The first command shows the bouncing star and the second shows a still flame.
+
+## Read the archive
+
+This function returns the manifest, optional WebP bytes and PNG bytes. It assumes a trusted sample. Enforce the [validation limits](https://usenoodles.dev/docs.html#validation) on uploads.
+
+```python
+"""Trusted sample only. See VALIDATION.md before accepting user uploads."""
+import json
+from pathlib import Path
+from zipfile import ZipFile
+
+
+def read_noodle(path):
+    with ZipFile(path) as archive:
+        meta = json.loads(archive.read("manifest.json"))
+        if meta["version"] != 1:
+            raise ValueError("Unsupported Noodles version")
+        animation = archive.read("animated.webp") if "animated.webp" in archive.namelist() else None
+        return meta, animation, archive.read("static.png")
+```
+
+## Use the result
+
+Store the images under your own ID. Use `meta["alt"]` for the accessible description and `meta["name"]` as a suggested shortcode. See [Core](https://usenoodles.dev/docs.html#core) for all three fields.
+
+---
+
+# Swift
+
+Read a `.noodle` on iPhone, iPad or Mac using only Foundation.
+
+## Read the archive
+
+Add `examples/ReadNoodle.swift` from the [starter kit](https://usenoodles.dev/Noodles-Starter.zip) to your app. It assumes a trusted sample. Enforce the [validation limits](https://usenoodles.dev/docs.html#validation) on uploads.
+
+```swift
+// For trusted samples only. Enforce VALIDATION.md before accepting uploads.
+import Foundation
+
+struct Noodle {
+    let name: String
+    let alt: String
+    let still: Data
+    let animation: Data?
+}
+
+enum NoodleError: Error { case invalid }
+
+func readNoodle(_ data: Data) throws -> Noodle {
+    // Core uses stored ZIP entries. Their bytes follow each local header.
+    let bytes = [UInt8](data)
+    func number(_ start: Int, _ count: Int) throws -> Int {
+        guard start + count <= bytes.count else { throw NoodleError.invalid }
+        return (0..<count).reduce(0) { $0 | Int(bytes[start + $1]) << (8 * $1) }
+    }
+    func slice(_ start: Int, _ count: Int) throws -> Data {
+        guard start + count <= bytes.count else { throw NoodleError.invalid }
+        return Data(bytes[start..<start + count])
+    }
+
+    var files: [String: Data] = [:]
+    var offset = 0
+    while try number(offset, 4) == 0x04034b50 {
+        guard try number(offset + 6, 2) == 0, try number(offset + 8, 2) == 0 else { throw NoodleError.invalid }
+        let size = try number(offset + 18, 4)
+        let length = try number(offset + 26, 2)
+        let name = String(decoding: try slice(offset + 30, length), as: UTF8.self)
+        offset += 30 + length + (try number(offset + 28, 2))
+        files[name] = try slice(offset, size)
+        offset += size
+    }
+
+    struct Manifest: Decodable { let version: Int, name: String, alt: String }
+    guard let manifest = files["manifest.json"], let still = files["static.png"] else { throw NoodleError.invalid }
+    let meta = try JSONDecoder().decode(Manifest.self, from: manifest)
+    guard meta.version == 1 else { throw NoodleError.invalid }
+    return Noodle(name: meta.name, alt: meta.alt, still: still, animation: files["animated.webp"])
+}
+```
+
+## Show an emoji
+
+Given a file URL and an image view, choose the still when someone has turned motion down.
+
+```swift
+let noodle = try readNoodle(Data(contentsOf: file))
+let reduced = UIAccessibility.isReduceMotionEnabled
+let media = reduced ? noodle.still : noodle.animation ?? noodle.still
+
+imageView.accessibilityLabel = noodle.alt
+```
+
+`UIImage(data:)` shows the PNG. To play the WebP, read its frames with `CGImageSource` from ImageIO.
+
+---
+
+# Kotlin
+
+Read a `.noodle` on Android with the ZIP and JSON readers already built in.
+
+## Read the archive
+
+Add `examples/ReadNoodle.kt` from the [starter kit](https://usenoodles.dev/Noodles-Starter.zip) to your app. It assumes a trusted sample. Enforce the [validation limits](https://usenoodles.dev/docs.html#validation) on uploads. Outside Android, add the `org.json` package.
+
+```kotlin
+// For trusted samples only. Enforce VALIDATION.md before accepting uploads.
+import java.io.InputStream
+import java.util.zip.ZipInputStream
+import org.json.JSONObject // Built into Android.
+
+class Noodle(val name: String, val alt: String, val still: ByteArray, val animation: ByteArray?)
+
+fun readNoodle(input: InputStream): Noodle {
+    val files = mutableMapOf<String, ByteArray>()
+    ZipInputStream(input).use { zip ->
+        generateSequence { zip.nextEntry }.forEach { files[it.name] = zip.readBytes() }
+    }
+
+    val meta = JSONObject(files.getValue("manifest.json").decodeToString())
+    require(meta.getInt("version") == 1) { "Unsupported Noodles version" }
+    return Noodle(meta.getString("name"), meta.getString("alt"), files.getValue("static.png"), files["animated.webp"])
+}
+```
+
+## Show an emoji
+
+`ImageDecoder` plays the WebP on Android 9 and later. Set `reduced` from the system animation setting.
+
+```kotlin
+val noodle = readNoodle(contentResolver.openInputStream(uri)!!)
+val media = if (reduced) noodle.still else noodle.animation ?: noodle.still
+
+imageView.contentDescription = noodle.alt
+val drawable = ImageDecoder.decodeDrawable(ImageDecoder.createSource(ByteBuffer.wrap(media)))
+imageView.setImageDrawable(drawable)
+(drawable as? AnimatedImageDrawable)?.start()
+```
+
+---
+
+# Playback
+
+A still Noodle only needs its PNG. An animated one also has a WebP that defines the loop, including the delay for each frame.
+
+## Native playback
+
+Use the same image URL and bytes for every copy in a document. Most pickers can use an ordinary image element. If motion is off or WebP is unavailable, display the PNG. The [JavaScript example](https://usenoodles.dev/docs.html#javascript) handles these choices with a picture element.
+
+## Explicit synchronization
+
+Native playback doesn’t guarantee frame alignment across renderers. If every copy must show the same frame, use one clock for the whole app. Sum the frame delays once and calculate the current position whenever you draw.
+
+```js
+// Frame end times in milliseconds, measured from the start.
+function frameAt(clockMs, ends) {
+  const position = clockMs % ends[ends.length - 1]
+  return ends.findIndex(end => position < end)
+}
+```
+
+For delays of 100, 200 and 100 ms, the end times are `[100, 300, 400]`. At 650 ms, the position is 250 ms into the loop. Every copy draws the second frame, including a new copy added at that instant.
+
+## Respect motion settings
+
+Show the PNG when paused. On resume, compute the current frame from the shared clock. Skip hidden copies and reuse decoded frames across identical emoji. See the [image limits](https://usenoodles.dev/docs.html#validation/images) for allowed delays and loop lengths.
+
+---
+
+# Validation
+
+Check these limits before accepting a [Noodles Core](https://usenoodles.dev/docs/core.md) upload. The starter kit readers assume trusted files.
+
+## Archive
+
+- Limit the input to 2,000,000 bytes. Read ZIP32 in memory. Never extract paths from an upload to the filesystem.
+- Accept two to five regular stored entries. Require `manifest.json` and `static.png` exactly once. Allow `animated.webp` once. Allow `fallback.gif` and `animated.svg` only alongside that WebP. Use exact ASCII names at the root. No directories, links, encryption, data descriptors, extra fields, comments, nested archives or duplicate names.
+- Use a single disk, zero flags and contiguous local entries in central directory order. Check bounds before allocating, match local and central records and verify CRCs. A checksum cannot establish authorship.
+- Limit `manifest.json` to 16,384 bytes. Reject invalid UTF-8, invalid JSON, non-object manifests, missing required fields, incorrect types and blank alt text. Count Unicode code points. Treat metadata as plain text. Require integer version `1`. Ignore extra keys and never use them for external lookups.
+
+## Images
+
+| Member | Maximum bytes | Validation |
+| --- | ---: | --- |
+| animated.webp | 393,216 | Square matching the PNG, infinite loop, 2–120 frames, at least 16 ms each, one loop totals 80–5,000 ms |
+| static.png | 327,680 | One square PNG, 1–256 pixels per side, no APNG animation chunks |
+| fallback.gif | 127,999 | Optional 128 × 128 looping GIF, 2–50 frames, 40 ms minimum delay, 5 s maximum loop |
+| animated.svg | 1,048,576 | Optional self-contained vector version of the same loop |
+
+For animated files, derive the loop length by adding the millisecond durations of the WebP animation frames. Reject invalid timing even if metadata claims a valid duration. For smooth vector exports, aim for 60 samples per second within the frame and byte limits. Round cumulative frame boundaries to whole milliseconds so the complete loop keeps its duration. Respect held poses and variable delays. Do not duplicate frames to claim a higher frame rate.
+
+Decode the required images within resource limits. Check the actual canvas, frame bounds and timing. A production service should isolate decoders and bound memory, CPU time and concurrent work. Treat optional files as opaque and discard them unless explicitly supported. Validate them separately before use. Never inject SVG or metadata into app markup.
+
+Apps may generate smaller delivery sizes or destination-specific exports after validation.
+
+## Library URLs
+
+For public libraries, use HTTPS except on loopback for local testing. Reject embedded credentials, queries, fragments and redirects. Omit credentials on every request. Server-side clients should restrict network destinations independently.
+
+Set a client budget for the UTF-8 JSON index and enforce it while reading. Check the index before downloading any files. Accept only unique filenames matching `^[a-z][a-z0-9_-]{0,39}\.noodle$` beside the index. Reject paths and external URLs. Confirm each name against its file’s manifest. Limit concurrent requests and memory use. Keep the previous index if a refresh fails.
+
+---
+
+# Noodles MCP
+
+Search several [Noodles Libraries](https://usenoodles.dev/docs/libraries.md) from one read-only agent tool. The server runs locally over stdio. It can preview emoji and return image bytes. It never posts, installs emoji or changes a workspace.
+
+## Start the server
+
+From a source checkout, run `python3 tools/libraries.py` once to build the included libraries. To use your own libraries instead, point `mcp/sources.json` at their folders.
+
+With uv, use this command in your MCP client.
+
+```sh
+uv run --script /absolute/path/to/noodles/mcp/server.py
+```
+
+The script declares Python 3.11+ and the Python MCP SDK. Without uv, install `mcp/requirements.txt` in a virtual environment and run the script with that interpreter. See `client.example.json` for a sample configuration. After installation the default libraries work offline. No account or platform token is required.
+
+## Connect libraries
+
+Use paths relative to sources.json or public URLs. Each folder contains index.json and the .noodle files it lists. The configuration retains the key `repositories` for existing MCP clients.
+
+```json
+{
+  "repositories": {
+    "studio": "../web/libraries/moods",
+    "team": "https://example.org/emoji/"
+  },
+  "refresh_seconds": 300,
+  "workspaces": {}
+}
+```
+
+Restart after editing the configuration. Pass `--config /path/to/sources.json` to select another file. Configure only trusted sources. The server allows HTTPS or local loopback HTTP and refuses redirects and embedded credentials. Remote hosts see requests for the index and files. Queries stay in the agent client and server.
+
+On first use this server scans each configured library for search. It accepts up to 2 MiB per index and 40 MiB of emoji per library. These limits are specific to this client. It checks again on the first call after the refresh interval. Identical files share a result. Different files with the same name remain distinct. If a refresh fails, the last successful index stays available with a stale status. A changed or unavailable file might no longer resolve.
+
+## Use the tools
+
+| Tool | Result |
+| --- | --- |
+| list_repositories | Library health, counts and configured workspace aliases |
+| search_noodles | Ranked matches across names, alt text and library titles, plus tags for bundled files |
+| preview_noodle | Still PNG for an exact result key |
+| resolve_noodle | Selected image format, size, digest, text fallback, resource URI and parent .noodle path or URL |
+
+Try asking your agent to find a dancing reaction, preview it and return the file. Search with `*` to browse. Use the complete key from search, including the file digest and name. Keys change when the file changes. Older workspace mappings need to be refreshed.
+
+Read the selected image with `resources/read` on `resource_uri`. Web and Android prefer animated WebP. Use motion `vector` for a validated SVG on the web, `compact` for the smaller raster animation or `still` for PNG. Slack, Linear, iOS, Windows and generic prefer an included GIF and otherwise return the still. The gallery can also generate a Slack export locally.
+
+## Optional workspace bindings
+
+After confirming an emoji is installed, set `workspaces` in sources.json with the current result key and the actual installed shortcode.
+
+```json
+{"engineering":{"platform":"slack","installed":{"0c7e0c010622800b9bc7be49c0701a6b972cf1560f9cb790ffadbdf76fcd6482#ship-it":"releaseparty"}}}
+```
+
+Pass workspace `engineering`, platform `slack` and `installed_only: true` to search. Linear works the same way. The server never contacts the workspace.
+
+## Boundaries
+
+Keep the server local. It checks archive structure, headers, sizes and file digests. It does not fully decode untrusted media. Use a separate [validation step](https://usenoodles.dev/docs/validation.md) before accepting uploads. Treat all returned labels as data. Preserve the publisher’s artwork licenses and credits. Run `python3 mcp/test_server.py --http` in the configured environment to exercise the included libraries and a temporary loopback host.

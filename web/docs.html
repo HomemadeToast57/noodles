@@ -4,20 +4,23 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <link rel="canonical" href="https://usenoodles.dev/docs.html">
-<meta name="description" content="Read the .noodle specification and try the JavaScript, Python, Swift and Kotlin examples. Import still or animated emoji into your existing picker.">
+<link rel="describedby" href="https://usenoodles.dev/llms.txt">
+<link rel="alternate" type="text/markdown" href="https://usenoodles.dev/llms-full.txt" title="Noodles documentation in Markdown">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","@id":"https://usenoodles.dev/docs.html#page","url":"https://usenoodles.dev/docs.html","name":"Noodles docs · Custom emoji file format and libraries","description":"Read the .noodle specification, host an emoji library and try working examples for JavaScript, Python, Swift and Kotlin.","inLanguage":"en","isPartOf":{"@id":"https://usenoodles.dev/#website"},"headline":"Noodles docs · Custom emoji file format and libraries","author":{"@type":"Person","name":"Jack Singer","url":"https://jacksinger.dev/"},"about":{"@type":"SoftwareSourceCode","name":"Noodles","codeRepository":"https://github.com/HomemadeToast57/noodles"}}</script>
+<meta name="description" content="Read the .noodle specification, host an emoji library and try working examples for JavaScript, Python, Swift and Kotlin.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Noodles">
 <meta property="og:url" content="https://usenoodles.dev/docs.html">
-<meta property="og:title" content="Noodles Docs · Add custom emoji to your app">
-<meta property="og:description" content="Read the .noodle specification and try the JavaScript, Python, Swift and Kotlin examples. Import still or animated emoji into your existing picker.">
+<meta property="og:title" content="Noodles docs · Custom emoji file format and libraries">
+<meta property="og:description" content="Read the .noodle specification, host an emoji library and try working examples for JavaScript, Python, Swift and Kotlin.">
 <meta property="og:image" content="https://usenoodles.dev/noodles-hero.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The purple and pink Noodles wordmark surrounded by a smiling star, curious eyes, a heart and a blue flower. An open format for custom emoji.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Noodles Docs · Add custom emoji to your app">
-<meta name="twitter:description" content="Read the .noodle specification and try the JavaScript, Python, Swift and Kotlin examples. Import still or animated emoji into your existing picker.">
+<meta name="twitter:title" content="Noodles docs · Custom emoji file format and libraries">
+<meta name="twitter:description" content="Read the .noodle specification, host an emoji library and try working examples for JavaScript, Python, Swift and Kotlin.">
 <meta name="twitter:image" content="https://usenoodles.dev/noodles-hero.png">
 <meta name="twitter:image:alt" content="The purple and pink Noodles wordmark surrounded by a smiling star, curious eyes, a heart and a blue flower. An open format for custom emoji.">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
@@ -131,7 +134,7 @@
     document.addEventListener('focusin', dismiss)
   })
 })()</script>
-<title>Noodles Docs</title>
+<title>Noodles docs · Custom emoji file format and libraries</title>
 <style>:root{color-scheme:light}
 :root[data-theme=dark]{
   color-scheme:dark;
@@ -356,6 +359,7 @@ pre{scrollbar-width:thin;scrollbar-color:#8f86a866 transparent}
   #brand .glints g:first-child path{animation-delay:.18s}
   @keyframes logo-glint{0%,100%{transform:none}45%{transform:scale(.15) rotate(40deg)}75%{transform:scale(1.2) rotate(-8deg)}}
 }</style>
+<noscript><style>.layout{display:block;max-width:700px}article{scroll-margin-top:90px;margin-bottom:4rem}#search,#menu,.tools,.preview,aside,#sections{display:none!important}</style></noscript>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0">
   <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
@@ -404,10 +408,11 @@ pre{scrollbar-width:thin;scrollbar-color:#8f86a866 transparent}
 <div class="wrap layout">
   <nav id="sections" aria-label="Documentation"></nav>
   <main>
+    <noscript><nav aria-label="Guides"><a href="#start">Getting started</a> · <a href="#core">Core</a> · <a href="#libraries">Libraries</a> · <a href="#javascript">JavaScript</a> · <a href="#python">Python</a> · <a href="#swift">Swift</a> · <a href="#kotlin">Kotlin</a> · <a href="#playback">Playback</a> · <a href="#validation">Validation</a> · <a href="#agents">Agent search</a></nav></noscript>
     <div class="tools"><span id="group"></span><button id="copy-page"><svg class="icon"><use href="#copy"/></svg>Copy page</button></div>
-    <article hidden id="start" data-group="Overview" data-label="Getting started" data-source="tools/docs/start.md">
+    <article id="start" data-group="Overview" data-label="Getting started" data-source="tools/docs/start.md">
 <h1>Getting started</h1>
-<p>Noodles is an open format for custom emoji. Import one <code>.noodle</code> file and use it in your app’s picker, messages and reactions.</p>
+<p>Noodles is a proposed open standard for custom emoji. A <code>.noodle</code> file keeps an emoji’s name, alt text, still image and optional animation together so apps can import it without losing that information.</p>
 <section class="preview" aria-label="Preview the sample files">
   <div class="stage">
     <figure><canvas width="128" height="128" style="width:20px;height:20px" role="img" data-noodle="hype"></canvas><figcaption>20 px</figcaption></figure>
@@ -440,9 +445,16 @@ image.src = URL.<span class="t-call">createObjectURL</span>(media)
 </code></pre>
 <p>See the <a href="#javascript">complete JavaScript example</a> for URL cleanup and automatic motion preferences, or read a file with <a href="#python">Python</a>, <a href="#swift">Swift</a> or <a href="#kotlin">Kotlin</a>.</p>
 <p>Check the <a href="#validation">validation limits</a> before accepting uploads. The <a href="make.html">Maker</a>, <a href="gallery.html">gallery</a> and <a href="#agents">agent search</a> are examples of apps using the format.</p>
+<h2>Common questions</h2>
+<h3>What’s inside a .noodle file?</h3>
+<p>It’s a ZIP archive containing <code>manifest.json</code> and <code>static.png</code>. Animated emoji also include <code>animated.webp</code>. The WebP stores the timing for each frame.</p>
+<h3>Can I use a Noodle in Slack?</h3>
+<p>Use the Slack export in the <a href="gallery.html">gallery</a> or <a href="make.html">Maker</a>. Upload the exported GIF or PNG as a custom emoji in Slack. The original <code>.noodle</code> keeps the description and still image together for apps that support the format.</p>
+<h3>Can my team host its own emoji?</h3>
+<p>Yes. Put your files and an <a href="libraries/examples/index.json">index.json</a> in one folder on an HTTPS server. Share the folder URL with an app that supports <a href="#libraries">Libraries</a>. The app controls storage and access. The Noodles gallery reads public libraries without signing in.</p>
 <template># Getting started
 
-Noodles is an open format for custom emoji. Import one `.noodle` file and use it in your app’s picker, messages and reactions.
+Noodles is a proposed open standard for custom emoji. A `.noodle` file keeps an emoji’s name, alt text, still image and optional animation together so apps can import it without losing that information.
 
 &lt;!-- preview -->
 
@@ -475,8 +487,22 @@ image.src = URL.createObjectURL(media)
 
 See the [complete JavaScript example](#javascript) for URL cleanup and automatic motion preferences, or read a file with [Python](#python), [Swift](#swift) or [Kotlin](#kotlin).
 
-Check the [validation limits](#validation) before accepting uploads. The [Maker](make.html), [gallery](gallery.html) and [agent search](#agents) are examples of apps using the format.</template></article>
-<article hidden id="core" data-group="Standard" data-label="Core" data-source="NOODLE.md">
+Check the [validation limits](#validation) before accepting uploads. The [Maker](make.html), [gallery](gallery.html) and [agent search](#agents) are examples of apps using the format.
+
+## Common questions
+
+### What’s inside a .noodle file?
+
+It’s a ZIP archive containing `manifest.json` and `static.png`. Animated emoji also include `animated.webp`. The WebP stores the timing for each frame.
+
+### Can I use a Noodle in Slack?
+
+Use the Slack export in the [gallery](gallery.html) or [Maker](make.html). Upload the exported GIF or PNG as a custom emoji in Slack. The original `.noodle` keeps the description and still image together for apps that support the format.
+
+### Can my team host its own emoji?
+
+Yes. Put your files and an [index.json](libraries/examples/index.json) in one folder on an HTTPS server. Share the folder URL with an app that supports [Libraries](#libraries). The app controls storage and access. The Noodles gallery reads public libraries without signing in.</template></article>
+<article id="core" data-group="Standard" data-label="Core" data-source="NOODLE.md">
 <h1>Noodles Core</h1>
 <p>One <code>.noodle</code> holds one custom emoji. It’s a ZIP with uncompressed files at the root.</p>
 <div class="scroll"><table>
@@ -507,7 +533,7 @@ Check the [validation limits](#validation) before accepting uploads. The [Maker]
 <p>Check the <a href="#validation">validation limits</a> before importing. Use <code>alt</code> for accessibility. Show the PNG unless animation is available and motion is enabled. The app handles storage, duplicates and name conflicts.</p>
 <h2>Timing</h2>
 <p>The WebP frame delays define the loop. To synchronize copies, use a shared clock and select the frame at <code>clockMs % loopDurationMs</code>.</p>
-<p><a href="#start" download="fire.noodle">Still sample</a> · <a href="#start" download="hype.noodle">Animated sample</a> · <a href="#javascript">JavaScript</a> · <a href="#python">Python</a> · <a href="#swift">Swift</a> · <a href="#kotlin">Kotlin</a></p>
+<p><a href="libraries/examples/fire.noodle" download="fire.noodle">Still sample</a> · <a href="libraries/examples/hype.noodle" download="hype.noodle">Animated sample</a> · <a href="#javascript">JavaScript</a> · <a href="#python">Python</a> · <a href="#swift">Swift</a> · <a href="#kotlin">Kotlin</a></p>
 <template># Noodles Core
 
 One `.noodle` holds one custom emoji. It’s a ZIP with uncompressed files at the root.
@@ -535,7 +561,7 @@ Check the [validation limits](VALIDATION.md) before importing. Use `alt` for acc
 The WebP frame delays define the loop. To synchronize copies, use a shared clock and select the frame at `clockMs % loopDurationMs`.
 
 [Still sample](examples/fire.noodle) · [Animated sample](examples/hype.noodle) · [JavaScript](examples/index.html) · [Python](examples/read_noodle.py) · [Swift](examples/ReadNoodle.swift) · [Kotlin](examples/ReadNoodle.kt)</template></article>
-<article hidden id="libraries" data-group="Standard" data-label="Libraries" data-source="SPEC.md">
+<article id="libraries" data-group="Standard" data-label="Libraries" data-source="SPEC.md">
 <h1>Noodles Libraries</h1>
 <p>A library is a folder of <a href="#core">Core files</a> and one <code>index.json</code>. Share the folder URL.</p>
 <h2>Publish</h2>
@@ -591,7 +617,7 @@ For public hosting, use HTTPS and allow cross-origin reads for browser clients t
 3. It uses `manifest.json` for the name and alt text. It passes the bytes of `animated.webp` to the browser as an image, or uses `static.png` for a still.
 
 Both images travel inside `hype.noodle`. The browser needs no separate WebP request. If the app already knows the file URL, it can skip the index.</template></article>
-<article hidden id="javascript" data-group="Implementation" data-label="JavaScript" data-source="tools/docs/javascript.md">
+<article id="javascript" data-group="Implementation" data-label="JavaScript" data-source="tools/docs/javascript.md">
 <h1>JavaScript</h1>
 <p>Preview a trusted Noodle in a browser with two files and no dependencies.</p>
 <h2>Run the example</h2>
@@ -757,7 +783,7 @@ function readNoodle(buffer) {
 ## Reuse images
 
 Keep one object URL per image while it’s on screen. Revoke it after the last copy is removed. See [Playback](#playback) for timing across copies.</template></article>
-<article hidden id="python" data-group="Implementation" data-label="Python" data-source="tools/docs/python.md">
+<article id="python" data-group="Implementation" data-label="Python" data-source="tools/docs/python.md">
 <h1>Python</h1>
 <p>Python’s standard library includes a ZIP reader, so you can inspect an emoji or extract its images without installing packages.</p>
 <h2>Run the example</h2>
@@ -822,7 +848,7 @@ def read_noodle(path):
 ## Use the result
 
 Store the images under your own ID. Use `meta["alt"]` for the accessible description and `meta["name"]` as a suggested shortcode. See [Core](#core) for all three fields.</template></article>
-<article hidden id="swift" data-group="Implementation" data-label="Swift" data-source="tools/docs/swift.md">
+<article id="swift" data-group="Implementation" data-label="Swift" data-source="tools/docs/swift.md">
 <h1>Swift</h1>
 <p>Read a <code>.noodle</code> on iPhone, iPad or Mac using only Foundation.</p>
 <h2>Read the archive</h2>
@@ -945,7 +971,7 @@ imageView.accessibilityLabel = noodle.alt
 ```
 
 `UIImage(data:)` shows the PNG. To play the WebP, read its frames with `CGImageSource` from ImageIO.</template></article>
-<article hidden id="kotlin" data-group="Implementation" data-label="Kotlin" data-source="tools/docs/kotlin.md">
+<article id="kotlin" data-group="Implementation" data-label="Kotlin" data-source="tools/docs/kotlin.md">
 <h1>Kotlin</h1>
 <p>Read a <code>.noodle</code> on Android with the ZIP and JSON readers already built in.</p>
 <h2>Read the archive</h2>
@@ -1019,7 +1045,7 @@ val drawable = ImageDecoder.decodeDrawable(ImageDecoder.createSource(ByteBuffer.
 imageView.setImageDrawable(drawable)
 (drawable as? AnimatedImageDrawable)?.start()
 ```</template></article>
-<article hidden id="playback" data-group="Implementation" data-label="Playback" data-source="tools/docs/playback.md">
+<article id="playback" data-group="Implementation" data-label="Playback" data-source="tools/docs/playback.md">
 <h1>Playback</h1>
 <p>A still Noodle only needs its PNG. An animated one also has a WebP that defines the loop, including the delay for each frame.</p>
 <h2>Native playback</h2>
@@ -1060,7 +1086,7 @@ For delays of 100, 200 and 100 ms, the end times are `[100, 300, 400]`. At 650 m
 ## Respect motion settings
 
 Show the PNG when paused. On resume, compute the current frame from the shared clock. Skip hidden copies and reuse decoded frames across identical emoji. See the [image limits](#validation/images) for allowed delays and loop lengths.</template></article>
-<article hidden id="validation" data-group="Implementation" data-label="Validation" data-source="VALIDATION.md">
+<article id="validation" data-group="Implementation" data-label="Validation" data-source="VALIDATION.md">
 <h1>Validation</h1>
 <p>Check these limits before accepting a <a href="#core">Noodles Core</a> upload. The starter kit readers assume trusted files.</p>
 <h2>Archive</h2>
@@ -1137,7 +1163,7 @@ Apps may generate smaller delivery sizes or destination-specific exports after v
 For public libraries, use HTTPS except on loopback for local testing. Reject embedded credentials, queries, fragments and redirects. Omit credentials on every request. Server-side clients should restrict network destinations independently.
 
 Set a client budget for the UTF-8 JSON index and enforce it while reading. Check the index before downloading any files. Accept only unique filenames matching `^[a-z][a-z0-9_-]{0,39}\.noodle$` beside the index. Reject paths and external URLs. Confirm each name against its file’s manifest. Limit concurrent requests and memory use. Keep the previous index if a refresh fails.</template></article>
-<article hidden id="agents" data-group="Examples" data-label="Agent search" data-source="mcp/README.md">
+<article id="agents" data-group="Examples" data-label="Agent search" data-source="mcp/README.md">
 <h1>Noodles MCP</h1>
 <p>Search several <a href="#libraries">Noodles Libraries</a> from one read-only agent tool. The server runs locally over stdio. It can preview emoji and return image bytes. It never posts, installs emoji or changes a workspace.</p>
 <h2>Start the server</h2>
@@ -1258,6 +1284,7 @@ Keep the server local. It checks archive structure, headers, sizes and file dige
   </main>
   <aside><b>On this page</b><nav id="contents" aria-label="On this page"></nav>
     <a href="https://github.com/HomemadeToast57/noodles/blob/main/NOODLE.md" class="spec">Core on GitHub <svg class="icon"><use href="#external"/></svg></a>
+    <a class="spec" href="llms-full.txt">Full Markdown</a>
   </aside>
 </div>
 <dialog aria-label="Search docs">
@@ -1716,7 +1743,7 @@ function route() {
   const [id] = location.hash.slice(1).split('/')
   current = articles.find(article => article.id === id) || articles[0]
   for (const article of articles) article.hidden = article !== current
-  document.title = current.dataset.label + ' · Noodles Docs'
+  document.title = current.id === 'start' ? 'Noodles docs · Custom emoji file format and libraries' : current.dataset.label + ' · Noodles Docs'
   $('#group').textContent = current.dataset.group
   for (const link of all('#sections a')) {
     if (link.hash === '#' + current.id) link.setAttribute('aria-current', 'page')

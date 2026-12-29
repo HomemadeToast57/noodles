@@ -102,6 +102,10 @@ Open the [gallery](http://127.0.0.1:8080/gallery.html). Paste `http://127.0.0.1:
 
 The generator verifies the original artwork and builds static libraries in web/libraries/. The historical `repository/` data and pinned community images are build inputs. Each community category has its own library folder. The site uses a generated search index for the built-in artwork to avoid downloading every file on first paint. Third-party hosts need only index.json and the emoji. The Pages workflow builds the libraries before copying web/.
 
+## Documentation for agents
+
+[llms.txt](https://usenoodles.dev/llms.txt) points to individual Markdown guides. [llms-full.txt](https://usenoodles.dev/llms-full.txt) includes all the guides and code examples. Run `npm run docs` to regenerate them along with the HTML docs, robots.txt and sitemap. After building the libraries, run `node tools/test-discovery.mjs` to check the published links and metadata.
+
 ## Development
 
 - Run `npm test` after building the libraries to check Core archives, artwork, search data and library handling.

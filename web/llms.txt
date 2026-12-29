@@ -1,0 +1,27 @@
+# Noodles
+
+> Noodles is a proposed open standard for portable custom emoji, created by Jack Singer.
+
+Core defines a single .noodle file. Libraries is an optional way to share a collection. Apps choose how to store, display and manage emoji.
+
+## Documentation
+
+- [Full documentation](https://usenoodles.dev/llms-full.txt): All guides and code examples in one Markdown document.
+- [Getting started](https://usenoodles.dev/docs/start.md): Choose what to implement and try the sample files.
+- [Core](https://usenoodles.dev/docs/core.md): Read the .noodle file layout, manifest fields and timing rules.
+- [Libraries](https://usenoodles.dev/docs/libraries.md): Publish and load a self-hosted emoji library from one URL.
+- [JavaScript](https://usenoodles.dev/docs/javascript.md): Read a .noodle file in a browser and respect motion preferences.
+- [Python](https://usenoodles.dev/docs/python.md): Open an archive with the Python standard library.
+- [Swift](https://usenoodles.dev/docs/swift.md): Read a .noodle file on iPhone, iPad or Mac.
+- [Kotlin](https://usenoodles.dev/docs/kotlin.md): Import custom emoji on Android.
+- [Playback](https://usenoodles.dev/docs/playback.md): Keep copies in sync with a shared clock.
+- [Validation](https://usenoodles.dev/docs/validation.md): Check archive sizes, images, timing and library URLs before import.
+- [Agent search](https://usenoodles.dev/docs/agents.md): Run the local read-only MCP server to search multiple libraries.
+
+## Optional
+
+- [Noodle Maker](https://usenoodles.dev/make.html): Convert an image on your own device.
+- [Gallery](https://usenoodles.dev/gallery.html): Browse emoji and connect a library.
+- [Example library](https://usenoodles.dev/libraries/examples/index.json): A working index with two emoji.
+- [GitHub](https://github.com/HomemadeToast57/noodles): Source code and issue tracker.
+- [Terms](https://usenoodles.dev/terms.html): Artwork credits, privacy and takedowns.
