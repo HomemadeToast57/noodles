@@ -9,35 +9,6 @@ function pack(item,name,alt){
  for(const k of ['webp','png','svg'])if(item.files[k])files.push([fileNames[k],item.files[k]])
  return zip(files).slice(0,undefined,'application/octet-stream')
 }
-function unzip(a){
- const v=new DataView(a.buffer,a.byteOffset,a.byteLength),u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true)
- const check=c=>ensure(c,'This file is not a valid stored .noodle v1 archive.')
- const end=a.length-22
- check(a.length<=2000000&&end>0&&u32(end)===0x06054b50&&u16(end+20)===0&&u32(end+4)===0)
- const n=u16(end+10)
- check(n>=2&&n<=5&&n===u16(end+8))
- let dir=u32(end+16),pos=0
- check(dir+u32(end+12)===end)
- const entries=new Map()
- for(let j=0;j<n;j++){
-  check(u32(dir)===0x02014b50&&u32(dir+42)===pos&&u32(pos)===0x04034b50)
-  check(u16(dir+10)===0&&u16(pos+8)===0&&u16(dir+30)===0&&u16(dir+32)===0&&u16(dir+34)===0)
-  const kind=(u32(dir+38)>>>28)
-  check((kind===0||kind===8)&&!(u32(dir+38)&16))
-  const size=u32(pos+18),nameLen=u16(pos+26),body=pos+30+nameLen
-  check(!u16(pos+28)&&u32(pos+6)===0&&u32(dir+8)===0&&u32(dir+20)===size&&u32(dir+24)===size&&u32(pos+22)===size&&size>0&&body+size<=u32(end+16))
-  const name=decodeText(a.subarray(pos+30,body))
-  check(nameLen===u16(dir+28)&&decodeText(a.subarray(dir+46,dir+46+nameLen))===name)
-  check(!entries.has(name)&&['manifest.json',...Object.values(fileNames)].includes(name))
-  const data=a.subarray(body,body+size)
-  let crc=-1;for(const octet of data){crc^=octet;for(let i=0;i<8;i++)crc=crc&1?(crc>>>1)^0xedb88320:crc>>>1}
-  check((~crc>>>0)===u32(pos+14)&&u32(dir+16)===u32(pos+14))
-  entries.set(name,data)
-  dir+=46+nameLen+u16(dir+30)+u16(dir+32);pos=body+size
- }
- check(dir===end&&pos===u32(end+16))
- return entries
-}
 async function unpack(a){
  const entries=unzip(a),files={},error='Could not verify this .noodle. Try the original image.'
  const json=entries.get('manifest.json')

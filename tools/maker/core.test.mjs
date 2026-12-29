@@ -15,6 +15,7 @@ const { pack, unpack, zip, unzip, suggestedName, slug } = runInNewContext([
   gallery.slice(gallery.indexOf('function zip('), gallery.indexOf('async function notices(')),
   source('tools/maker/limits.js'),
   source('tools/maker/input.js'),
+  source('web/core.js').match(/function unzip[\s\S]*?(?=export const maxBytes)/)[0],
   source('tools/maker/package.js'),
   '({pack,unpack,zip,unzip,suggestedName,slug})'
 ].join('\n'), {

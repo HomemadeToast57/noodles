@@ -72,4 +72,3 @@ for n,(slug,label) in enumerate([('moods','Everyday Moods'),('afterhours','After
  cat['packs'].append(dict(path=f'{slug}/1/pack.json',**record(data)))
 (repo/'index.json').write_bytes(encode(cat))
 sheet.save('frames/sheet.png')
-P('examples/message.json').write_text(json.dumps(dict(version=1,pack=cat['packs'][0]['sha256'],id='dance',text=':dance:'),indent=2)+'\n')

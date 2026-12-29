@@ -23,7 +23,7 @@
 
 .wish-flight{position:absolute;top:0;left:var(--position,8.33333%);width:var(--size);transform:translateX(-50%);pointer-events:none;transition:left .36s cubic-bezier(.3,0,.45,1)}
 .wish-flight:after{content:"";position:absolute;top:calc(var(--top) - 2px);height:6px;width:40%;left:30%;background:color-mix(in srgb,var(--link) 45%,var(--surface));border-radius:50%}
-.wish-flight picture,.wish-flight img{display:block;width:100%;height:auto;user-select:none}
+.wish-flight canvas{display:block;width:100%;height:auto;user-select:none}
 .wish-flight svg{position:absolute;width:24%;top:10%;left:-12%;rotate:14deg}
 .wish-flight svg:last-child{width:18%;top:64%;left:93%;rotate:-14deg}
 .wish-flight svg:last-child path{fill:#ff4591}

@@ -18,6 +18,10 @@ The default result is a smiling star next to `:hype:`. Its loop lasts 1,440 ms. 
 
 Add [ReadNoodle.swift](examples/ReadNoodle.swift) or [ReadNoodle.kt](examples/ReadNoodle.kt) to your app. Each returns the shortcode, description, still and optional animation.
 
+## Try a library
+
+The two samples form a [library](SPEC.md). Read [index.json](examples/index.json) in their folder to see how an app finds both files.
+
 ## What an importer needs
 
 1. Open the ZIP and read `manifest.json`. Check the version before interpreting the fields.

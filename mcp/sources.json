@@ -1,5 +1,31 @@
 {
-  "repositories": {"noodles": "../repository"},
+  "repositories": {
+    "moods": "../web/libraries/moods",
+    "afterhours": "../web/libraries/afterhours",
+    "crew": "../web/libraries/crew",
+    "party-guests": "../web/libraries/party-guests",
+    "reactions": "../web/libraries/reactions",
+    "quick-replies": "../web/libraries/quick-replies",
+    "animals": "../web/libraries/animals",
+    "signals": "../web/libraries/signals",
+    "moments": "../web/libraries/moments",
+    "snacks": "../web/libraries/snacks",
+    "workspace": "../web/libraries/workspace",
+    "arcade": "../web/libraries/arcade",
+    "signage": "../web/libraries/signage",
+    "apps": "../web/libraries/apps",
+    "dev": "../web/libraries/dev",
+    "meowmoji": "../web/libraries/meowmoji",
+    "party-parrot": "../web/libraries/party-parrot",
+    "fluent": "../web/libraries/fluent",
+    "blobs-animated-1": "../web/libraries/blobs-animated-1",
+    "noto": "../web/libraries/noto",
+    "blobs-animated-2": "../web/libraries/blobs-animated-2",
+    "blobs-static-1": "../web/libraries/blobs-static-1",
+    "blobs-static-2": "../web/libraries/blobs-static-2",
+    "blobs-static-3": "../web/libraries/blobs-static-3",
+    "community": "../web/libraries/community"
+  },
   "refresh_seconds": 300,
   "workspaces": {}
 }

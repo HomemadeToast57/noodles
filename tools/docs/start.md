@@ -4,19 +4,13 @@ Noodles is an open format for custom emoji. Import one `.noodle` file and use it
 
 <!-- preview -->
 
-## Why Noodles?
+## What to implement
 
-Slack, Discord, Teams, Google Chat and Notion all have custom emoji, and each has its own rules for size, format and motion. Moving one means converting it again. Its name, alt text and the still for people who turn motion off often get lost on the way.
+[Core](#core) defines one `.noodle` file with a name, alt text, a PNG and an optional looping WebP. Start here to support individual emoji.
 
-These apps share no standard for this. Noodles is one. A single `.noodle` carries:
+[Libraries](#libraries) lets an app import a whole folder of emoji from one URL. Add this only if you want to share collections.
 
-- the artwork, as a PNG and an optional looping WebP that sets its own timing
-- a still for reduced motion
-- alt text for screen readers
-- a suggested shortcode
-- a format version
-
-Each app keeps its own picker, storage and permissions. Author, license, tags and file hashes are part of [Noodle Packs](#packs). A single `.noodle` does not carry them.
+Your app keeps its own picker, storage and permissions.
 
 ## Try it locally
 
@@ -39,10 +33,4 @@ image.src = URL.createObjectURL(media)
 
 See the [complete JavaScript example](#javascript) for URL cleanup and automatic motion preferences, or read a file with [Python](#python), [Swift](#swift) or [Kotlin](#kotlin).
 
-## Import into your app
-
-1. Check the [archive and image limits](#validation) before accepting uploads.
-2. Read the suggested name and accessible description from `manifest.json`. Assign your own ID and store the images.
-3. Render the PNG or looping WebP using your existing image component. Send only the image you need.
-
-That’s the entire [Core standard](#core). [Hosting collections](#packs) and [agent search](#agents) are optional.
+Check the [validation limits](#validation) before accepting uploads. The [Maker](make.html), [gallery](gallery.html) and [agent search](#agents) are examples of apps using the format.

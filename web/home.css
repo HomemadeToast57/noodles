@@ -26,7 +26,9 @@
 .trait:nth-of-type(even) .demo{order:2}
 .trait h3{font-size:clamp(24px,2.6vw,32px);line-height:1.15;letter-spacing:-.03em;font-weight:680}.trait h3+p{margin-top:8px;max-width:38ch;color:var(--quiet);text-wrap:pretty}
 .demo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:264px;padding:26px 22px;border-radius:26px;background:var(--soft)}
-.demo img{display:block}.say p{font-size:19px;font-weight:600;text-align:center}
+.hype{position:relative;display:block;max-width:100%;aspect-ratio:1}
+.hype canvas{display:block;width:100%;height:100%;pointer-events:none}
+.say p{font-size:19px;font-weight:600;text-align:center}
 .pick{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .demo button{min-height:44px;padding:10px 17px;border-radius:40px;border:1px solid var(--rule);background:transparent;color:inherit;font:600 15px/1.2 inherit;font-family:inherit;cursor:pointer}
 .demo button[aria-pressed=true]{background:#6335d6;border-color:#6335d6;color:#fff}.demo button:focus-visible{outline:3px solid #9772ff;outline-offset:2px}
@@ -41,7 +43,7 @@
 @media(max-width:700px){.trait{grid-template-columns:minmax(0,1fr);gap:18px;margin-top:44px}.trait:nth-of-type(even) .demo{order:0}.demo{min-height:220px}.demo .pick button{padding:10px 13px;font-size:14px}.film video{border-radius:14px}.split pre{padding:18px;font-size:13px}}
 
 .told{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(28px,5vw,64px);align-items:center;margin-top:40px}
-.thread{list-style:none;margin:0;padding:26px 28px;border-radius:26px;background:var(--soft);display:grid;gap:18px}.thread li{display:flex;gap:13px}.thread b{font-size:15px;font-weight:680}.thread p{margin:1px 0 0;font-size:17px;line-height:1.45}.thread img{display:inline-block;vertical-align:-5px}.thread .av{width:38px;height:38px}
+.thread{list-style:none;margin:0;padding:26px 28px;border-radius:26px;background:var(--soft);display:grid;gap:18px}.thread li{display:flex;gap:13px}.thread b{font-size:15px;font-weight:680}.thread p{margin:1px 0 0;font-size:17px;line-height:1.45}.thread .cheer>canvas{width:22px;height:22px}.thread .av{width:38px;height:38px}
 .landing pre{color-scheme:dark;scrollbar-width:thin;scrollbar-color:#ffffff40 transparent}.landing .codebox pre{margin:0 18px 14px;padding:10px 10px 14px}@media(max-width:700px){.landing .codebox pre{margin-inline:16px;padding-inline:4px}}
 button.cheer{position:relative;border:0;font-family:inherit;line-height:inherit;cursor:pointer}button.cheer:after{content:"";position:absolute;inset:-7px -4px}button.cheer:hover{background:#dccdff}button.cheer[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px #6335d6}button.cheer:focus-visible{outline:3px solid #9772ff;outline-offset:2px}button.cheer .fly{position:absolute;left:8px;top:4px;width:22px;height:22px;pointer-events:none;z-index:2}
 .reacts{display:flex;flex-wrap:wrap;gap:0 6px}.cheer.wait{visibility:hidden}.cheer span{display:inline-block;font-variant-numeric:tabular-nums}
@@ -126,7 +128,7 @@ p.star{margin-top:12px;color:var(--quiet);font-size:14px}.extra{color:var(--quie
 }
 /* The 3D files in "The idea". */
 .file3d{position:relative;width:100%;height:440px;margin-top:20px;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.landing .file3d canvas{visibility:visible;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:pan-y}.landing .file3d img{position:absolute;top:0;left:0;max-width:none;visibility:hidden;transition:none;pointer-events:none}.landing .file3d>*{opacity:0}.landing .file3d.drawn>*{opacity:1}
+.landing .file3d>canvas{visibility:visible;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:pan-y}.landing .file3d .hype{position:absolute;top:0;left:0;max-width:none;visibility:hidden;transition:none;pointer-events:none}.landing .file3d>*{opacity:0}.landing .file3d.drawn>*{opacity:1}
 .file3d button{position:absolute;top:50%;left:0;display:grid;place-items:center;width:48px;height:48px;margin-top:-24px;padding:0;border:1px solid var(--rule);border-radius:50%;background:var(--paper);color:var(--ink);cursor:pointer}.file3d .next{left:auto;right:0}
 .file3d button:hover{border-color:#6335d6;background:#6335d6;color:#fff}.file3d button:focus-visible{outline:3px solid #9772ff;outline-offset:2px}.file3d button svg{display:block}
 .file3d .inside{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

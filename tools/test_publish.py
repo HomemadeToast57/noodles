@@ -23,7 +23,8 @@ class Releases(unittest.TestCase):
    self.assertFalse((root/'dance/3').exists())
  def test_example(self):
   dest=Path('repository')
-  msg=json.loads(Path('examples/message.json').read_text())
+  catalog=json.loads((dest/'index.json').read_text())
+  msg=dict(version=1,pack=catalog['packs'][0]['sha256'],id='dance',text=':dance:')
   self.assertEqual(resolve(verify(dest),msg,True).name,'dance.png')
   with TemporaryDirectory() as tmp:
    root=Path(tmp)/'public'

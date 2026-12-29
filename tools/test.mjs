@@ -1,66 +1,92 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
-import {validateSVG,catalog,openPack,asset,formats,digest,resolve,reference,locationOf} from '../web/reader.js'
-const load=async url=>fs.readFile('repository'+new URL(url).pathname)
-const encode=obj=>Buffer.from(JSON.stringify(obj))
-const index=await catalog('https://a.example/',load), installed=[]
-for(const ref of index.packs){
- const p=await openPack(ref,load);installed.push(p)
- for(const e of p.emoji)for(const x of ['gif','png','webp','smooth','svg'])if(e.files[x])await asset(e,x,load)
-}
-const studio=installed.filter(p=>p.author==='Noodles Studio').flatMap(p=>p.emoji)
-const retired=new Set('finish-line siren ty thisisfine mic-drop catblush typingcat loading done-stamp shaking-fist mild-panic-intensifies excuseme candycane dumpster-fire huh sisyphus bananadance acknowledge red-99 plus1 red-1000'.split(' '))
-assert.deepEqual(studio.filter(e=>retired.has(e.id)).map(e=>e.id),[])
-const guests=installed.find(p=>p.name==='Party Guests')
-assert.deepEqual(guests.emoji.map(e=>e.id),['meow-party','party-blob'])
-for(const guest of guests.emoji)assert.equal(guest.files.gif.sha256,guest.source.sha256)
-const e=installed[0].emoji[0], message=reference(e)
-const mirror=await openPack((await catalog('https://b.example/',load)).packs[0],load)
-assert.equal(resolve(message,[mirror]).key,e.key)
-assert.equal(resolve(message,installed.slice(1)),undefined)
-assert.equal(resolve({...message,version:2},installed),undefined)
-assert.equal(formats(e,true,true,true,true)[0],'svg')
-assert.deepEqual(formats(e,false,true,true,true),['png'])
-const vector=await (await asset(e,'svg',load)).text()
-for(const changed of [vector.replace('<g ','<g onclick="bad" '),vector.replace('</svg>','<script/></svg>'),vector.replace('attributeName="transform"','attributeName="href"'),vector.replace('<g ','<g style="display:none" '),vector.replace('</svg>','<image/></svg>')])assert.throws(()=>validateSVG(encode(changed)))
-assert.equal(formats(e)[0],'smooth')
-assert.equal(formats(e,true,true,false)[0],'webp')
-assert.deepEqual(formats(e,false),['png'])
-assert.deepEqual(formats(e,true,false),['gif','png'])
-assert.deepEqual(formats({...e,files:{gif:e.files.gif,png:e.files.png}}),['gif','png'])
-assert.deepEqual(formats({...e,files:{...e.files,webp:{bytes:127999}}},true,true,false),['gif','png'])
-for(const u of ['http://untrusted.example','file:///tmp/','https://name:pw@example.org','https://a.example/?q=foo'])assert.throws(()=>locationOf(u))
-for(const path of ['../bad','pack/0/pack.json','https://b.example/pack.json','%2e%2e/1/pack.json']){
- await assert.rejects(catalog(index.url,async()=>encode({version:1,name:'bad',packs:[{...index.packs[0],path}]})))
-}
-const changed=async url=>{let data=await load(url);data[data.length-1]^=1;return data}
-await assert.rejects(asset(e,'gif',changed),/integrity/)
-await assert.rejects(openPack(index.packs[0],changed),/integrity/)
-async function custom(mutate){
- const pack=JSON.parse(installed[0].data);mutate(pack);const data=encode(pack)
- return openPack({url:index.packs[0].url,sha256:await digest(data),bytes:data.length},async()=>data)
-}
-for(const change of [p=>p.emoji.push(p.emoji[0]),p=>p.version=2,p=>p.emoji[0].files.gif.bytes=128000,p=>p.emoji[0].files.smooth.bytes=393217,p=>p.emoji[0].alt='',p=>p.emoji[0].id='../oops',p=>delete p.emoji[0].files.png])await assert.rejects(custom(change))
-await custom(p=>p.emoji[0].files.smooth.bytes=393216)
-const updated=await custom(p=>p.name='Changed')
-assert.notEqual(updated.emoji[0].key,e.key)
-assert.equal(resolve(message,[updated]),undefined)
-assert.equal(resolve(message,[updated,mirror]).key,e.key)
-console.log('Verified',installed.length,'packs. Integrity, fallback, mirror, collision and rejection tests passed.')
-
+import {libraryIndex, openLibrary, resolveEntry, bundledLibraries, checked, locationOf, media, archive} from '../web/reader.js'
+import {inspect} from '../web/core.js'
 import {phaseAt} from '../web/player.js'
+
+const load=url=>fs.readFile(new URL(url))
+const encode=data=>Buffer.from(JSON.stringify(data))
+// A publisher needs only this index and the Core files. Use the actual starter kit inputs.
+const sampleIndex=await fs.readFile('examples/index.json')
+const example=await libraryIndex('https://example.org/emoji/',async()=>sampleIndex)
+assert.deepEqual(Object.keys(JSON.parse(sampleIndex)).sort(),['name','noodles','version'])
+assert.deepEqual(example.files,['https://example.org/emoji/hype.noodle','https://example.org/emoji/fire.noodle'])
+for(const href of example.files){
+ const filename=href.split('/').pop()
+ const sample=inspect(await fs.readFile('examples/'+filename))
+ assert.equal(sample.name+'.noodle',filename)
+ assert.deepEqual(Object.keys(JSON.parse(sample.entries.get('manifest.json'))).sort(),['alt','name','version'])
+}
+const all=JSON.parse(await fs.readFile('web/libraries/gallery.json','utf8'))
+const visible=await bundledLibraries(load)
+assert.equal(visible.length,21)
+assert.equal(visible.flatMap(s=>s.emoji).length,1707)
+assert.equal(new Set(visible.flatMap(s=>s.emoji.map(e=>e.key))).size,1707)
+let previews=0
+async function verifyPreviews(entry,bytes,item){
+ for(const [type,expected] of [['png',item.still],['webp',item.animation]]){
+  if(!expected)continue
+  let ranged=false
+  const blob=await media(entry,type,async(url,limit,range)=>{
+   if(url!==entry.href)return load(url)
+   if(!range)throw Error('Unexpected full preview request')
+   const [start,end]=range.split('-').map(Number)
+   ranged=true
+   return bytes.subarray(start,end+1)
+  })
+  assert(ranged)
+  assert.deepEqual(new Uint8Array(await blob.arrayBuffer()),new Uint8Array(expected))
+  previews++
+ }
+}
+let count=0
+for(const group of all){
+ const dir=new URL('../web/libraries/'+group.slug+'/',import.meta.url)
+ const index=await libraryIndex('https://demo.example/',()=>load(new URL('index.json',dir)))
+ assert.equal(index.name,group.name)
+ assert.deepEqual(index.files.map(f=>f.split('/').pop()),group.emoji.map(e=>e.id+'.noodle'))
+ for(const [name,record] of Object.entries(group.notices)) await checked(load,new URL(name,dir),record)
+ for(const e of group.emoji){
+  const data=await checked(load,new URL(e.id+'.noodle',dir),e.archive)
+  const item=inspect(data)
+  assert.deepEqual([item.name,item.alt,!!item.animation],[e.id,e.alt,e.animated])
+  if(e.animated)assert(item.entries.has('fallback.gif'))
+  if(group.visible)await verifyPreviews({...e,href:new URL(e.id+'.noodle',dir).href},data,item)
+  count++
+ }
+}
+assert.equal(count,1829)
+const input='https://a.example/emoji/'
+assert.equal(locationOf(input),input+'index.json')
+// More than 128 names and 16 KiB. Connecting and skipping an offscreen
+// tile must never cause requests for the actual files.
+const requests=[]
+const largeIndex=encode({version:1,name:'Large',noodles:Array.from({length:5000},(_,i)=>'n'+i+'.noodle')})
+const large=await openLibrary(input,async url=>{
+ requests.push(url)
+ return url.endsWith('index.json')?largeIndex:fs.readFile('examples/hype.noodle')
+})
+assert.equal(large.emoji.length,5000)
+const last=large.emoji.at(-1)
+assert.equal(last.id,'n4999')
+await resolveEntry(last,()=>false)
+assert.deepEqual(requests,[input+'index.json'])
+await assert.rejects(resolveEntry(last),/does not match its filename/)
+assert.deepEqual(requests,[input+'index.json',input+'n4999.noodle'])
+assert(!last.verified)
+for(const u of ['http://untrusted.example','file:///tmp/','https://name:pw@example.org','https://a.example/?q=foo']) assert.throws(()=>locationOf(u))
+for(const noodles of [['../bad.noodle'],['https://b.example/a.noodle'],['bad%20name.noodle'],['same.noodle','same.noodle'],['a.png'],[42]]){
+ await assert.rejects(libraryIndex(input,async()=>encode({version:1,name:'Test',noodles})))
+}
+await assert.rejects(libraryIndex(input,async()=>encode({version:1,name:'Old',packs:[]})))
 assert.equal(phaseAt(360,1440),0.25)
 assert.equal(phaseAt(1440,1440),0)
 assert.equal(phaseAt(-360,1440),0.75)
-assert.equal(phaseAt(360+1440*1000000000,1440),0.25)
-for(const p of installed)for(const e of p.emoji)if(!e.files.gif)assert.deepEqual(formats(e),['png'])
-for(const change of [p=>p.emoji[0].loopMs=0,p=>p.emoji[0].still=true,p=>p.notices={'../NOTICE.txt':p.emoji[0].files.png}])await assert.rejects(custom(change))
-
-// Community images stay outside the Noodle Packs reader. Check that every
-// indexed image is served from this repo and matches its recorded hash.
+console.log('Verified',count,'archives in',all.length,'libraries.')
+// The community catalog uses the same Core reader and keeps originals for explicit downloads.
 const {communityGroups}=await import('../web/community-emoji.js')
-const {checked}=await import('../web/reader.js')
-const groups=await communityGroups(checked,url=>fs.readFile(new URL(url)))
+
+const groups=await communityGroups(load)
 const originals=groups.flatMap(p=>p.emoji)
 assert.equal(groups.length,29)
 assert.equal(originals.length,11539)
@@ -68,7 +94,15 @@ assert.equal(new Set(originals.map(e=>e.key)).size,originals.length)
 assert.equal(originals.filter(e=>e.animated).length,3643)
 // A removed image must stay out even under an alternate filename.
 const excludedImages=new Set(JSON.parse(await fs.readFile(new URL('./excluded-images.json',import.meta.url))))
+const imported=new Map()
 for(const entry of originals){
+ const folder=new URL('.',entry.href).href
+ if(!imported.has(folder))imported.set(folder,[])
+ imported.get(folder).push(entry.id+'.noodle')
+ const data=await checked(load,entry.href,entry.archive)
+ const item=inspect(data)
+ await verifyPreviews(entry,data,item)
+ assert.deepEqual([item.name,item.alt,!!item.animation],[entry.id,entry.alt,entry.animated])
  assert(!excludedImages.has(entry.files[entry.ext].sha256))
  assert(entry.original.startsWith(new URL('../web/originals/',import.meta.url).href))
  await checked(url=>fs.readFile(new URL(url)),entry.original,entry.files[entry.ext])
@@ -77,3 +111,25 @@ for(const entry of originals){
 }
 assert(originals.find(e=>e.id==='typingcat' && e.featured && e.animated))
 console.log('Verified',originals.length,'community images in',groups.length,'folders.')
+assert.equal(imported.size,29)
+assert([...imported.values()].some(names=>names.length>9000))
+for(const [folder,names] of imported){
+ const index=await libraryIndex('https://demo.example/',()=>load(new URL('index.json',folder)))
+ assert.deepEqual(index.files.map(f=>f.split('/').pop()),names)
+}
+console.log('Validated community archives and',imported.size,'Core library indexes.')
+
+// A host can ignore or decline a range. Reuse an intact 200, and reject
+// a damaged partial response before any decoder sees its bytes.
+const dog=visible.flatMap(group=>group.emoji).find(e=>e.id==='jammies-dog')
+const dogBytes=await load(dog.href)
+const webp=inspect(dogBytes).animation
+let fetched=0
+const fallback=await media(dog,'webp',async()=>{fetched++;return dogBytes})
+await media(dog,'png',async()=>{fetched++;return dogBytes})
+assert.equal(await archive(dog,async()=>{fetched++;return dogBytes}),dogBytes)
+assert.equal(fetched,1)
+assert.deepEqual(new Uint8Array(await fallback.arrayBuffer()),new Uint8Array(webp))
+await assert.rejects(media({...dog},'webp',async()=>new Uint8Array(webp.length)),/integrity/)
+await assert.rejects(media({...dog},'webp',async()=>new Uint8Array(dogBytes.length)),/integrity/)
+console.log('Verified',previews,'byte-for-byte gallery previews and full-response fallback.')

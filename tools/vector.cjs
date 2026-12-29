@@ -46,5 +46,4 @@ for(const ref of catalog.packs){
  fs.writeFileSync(file,newPack);Object.assign(ref,record(newPack))
 }
 fs.writeFileSync('repository/index.json',encode(catalog))
-fs.writeFileSync('examples/message.json',JSON.stringify({version:1,pack:catalog.packs[0].sha256,id:'dance',text:':dance:'},null,2)+'\n')
 fs.copyFileSync('repository/moods/1/dance.svg','examples/input/dance.svg')

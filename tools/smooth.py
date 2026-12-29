@@ -30,4 +30,3 @@ with ThreadPoolExecutor(max_workers=4) as pool:
 for r,path,p in packs:
  data=encode(p);path.write_bytes(data);r.update(record(data))
 (repo/'index.json').write_bytes(encode(cat))
-Path('examples/message.json').write_text(json.dumps(dict(version=1,pack=cat['packs'][0]['sha256'],id='dance',text=':dance:'),indent=2)+'\n')

@@ -1,4 +1,4 @@
-# Core validation appendix
+# Validation
 
 Check these limits before accepting a [Noodles Core](NOODLE.md) upload. The starter kit readers assume trusted files.
 
@@ -23,3 +23,9 @@ For animated files, derive the loop length by adding the millisecond durations o
 Decode the required images within resource limits. Check the actual canvas, frame bounds and timing. A production service should isolate decoders and bound memory, CPU time and concurrent work. Treat optional files as opaque and discard them unless explicitly supported. Validate them separately before use. Never inject SVG or metadata into app markup.
 
 Apps may generate smaller delivery sizes or destination-specific exports after validation.
+
+## Library URLs
+
+For public libraries, use HTTPS except on loopback for local testing. Reject embedded credentials, queries, fragments and redirects. Omit credentials on every request. Server-side clients should restrict network destinations independently.
+
+Set a client budget for the UTF-8 JSON index and enforce it while reading. Check the index before downloading any files. Accept only unique filenames matching `^[a-z][a-z0-9_-]{0,39}\.noodle$` beside the index. Reject paths and external URLs. Confirm each name against its file’s manifest. Limit concurrent requests and memory use. Keep the previous index if a refresh fails.

@@ -1,4 +1,4 @@
-// Noodles playback. Only pass verified media from reader.asset.
+// Noodles playback. Only pass verified media from the library reader.
 // One clock sample for the whole scene, independent of element lifetimes.
 export function phaseAt(timeMs,loopMs){
  return ((timeMs%loopMs)+loopMs)%loopMs/loopMs
@@ -7,8 +7,8 @@ const requireFrame=condition=>{if(!condition)throw Error('Unsupported frame')}
 const makeSurface=(w=128,h=w)=>Object.assign(document.createElement('canvas'),{width:w,height:h})
 const le32=n=>[n&255,n>>8&255,n>>16&255,n>>>24]
 const ascii=s=>Array.from(s,c=>c.charCodeAt(0))
-// The Maker can resize bounded source animations. Pack and Core playback stay strict.
-function parseWebp(a,source=false){
+// The Maker can resize bounded source animations. Library and Core playback stay strict.
+export function parseWebp(a,source=false){
  const v=new DataView(a.buffer,a.byteOffset,a.byteLength),parts=[]
  const u24=i=>v.getUint16(i,true)+65536*v.getUint8(i+2)
  requireFrame(a.length>=44&&v.getUint32(0)===0x52494646&&v.getUint32(4,true)===a.length-8&&
@@ -115,7 +115,7 @@ async function rasterPlayer(data,type,signal){
    if(old)c.putImageData(old,x,y)
   }
  }
- return {side,frame:t=>parts.findIndex(p=>p.end/ms>t),draw:(g,n)=>g.drawImage(sheet,n%8*side,Math.floor(n/8)*side,side,side,0,0,g.canvas.width,g.canvas.height),close(){sheet.width=0}}
+ return {side,duration:ms,frame:t=>parts.findIndex(p=>p.end/ms>t),draw:(g,n)=>g.drawImage(sheet,n%8*side,Math.floor(n/8)*side,side,side,0,0,g.canvas.width,g.canvas.height),close(){sheet.width=0}}
 }
 // Interpret the verified vector profile as drawing commands. No source markup is attached to the page.
 function vectorPlayer(text){
@@ -214,6 +214,7 @@ export function createPlayer(clock){
     const source=type==='svg'?vectorPlayer(await blob.text()):await rasterPlayer(new Uint8Array(await blob.arrayBuffer()),type,controller.signal)
     if(controller.signal.aborted){source.close?.();return}
     if(source.side)g.ctx.canvas.width=g.ctx.canvas.height=source.side
+    g.ms??=source.duration
     g.source=source
    })()
   }

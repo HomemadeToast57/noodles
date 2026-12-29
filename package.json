@@ -6,6 +6,7 @@
     "docs": "node tools/docs/build.cjs"
   },
   "devDependencies": {
-    "marked": "17.0.5"
+    "marked": "17.0.5",
+    "sharp": "0.35.6"
   }
 }

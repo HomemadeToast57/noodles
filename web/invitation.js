@@ -2,7 +2,7 @@
   const track = document.querySelector('#join .wish-track')
   const apps = [...track.querySelectorAll('.wish-app')]
   const dog = track.querySelector('.wish-flight')
-  const body = dog.querySelector('picture')
+  const body = dog.querySelector('canvas')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   let current = 0
   let direction = 1

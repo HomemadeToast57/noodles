@@ -6,6 +6,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import shutil
+from zipfile import ZipFile
 import sys
 from tempfile import TemporaryDirectory
 import threading
@@ -51,40 +52,36 @@ async def check_main():
         picture=await c.call_tool('preview_noodle',{'key':k})
         assert base64.b64decode(picture.content[1].data).startswith(b'\x89PNG')
         for target,mode,expected in [('slack','smooth','gif'),('linear','compact','gif'),
-                    ('ios','smooth','gif'),('android','smooth','smooth'),('windows','still','png'),
-                    ('web','smooth','smooth'),('web','vector','svg'),('slack','vector','gif'),('web','compact','webp'),('web','still','png')]:
+                    ('ios','smooth','gif'),('android','smooth','webp'),('windows','still','png'),
+                    ('web','smooth','webp'),('web','vector','svg'),('slack','vector','gif'),('web','compact','gif'),('web','still','png')]:
             r=await invoke(c,'resolve_noodle',key=k,platform=target,motion=mode)
             assert r['variant']==expected and r['installed_name'] is None
             asset=await c.read_resource(r['resource_uri'])
             data=base64.b64decode(asset.contents[0].blob)
             assert hashlib.sha256(data).hexdigest()==r['sha256']
-            assert data==Path(r['local_path']).read_bytes()
+            with ZipFile(r['noodle_path']) as archive:
+                assert data==archive.read({'png':'static.png','gif':'fallback.gif','webp':'animated.webp','svg':'animated.svg'}[expected])
         print('Search, pagination, platform selection, still preview and exact MCP resources OK')
 
 async def check_cross(tmp):
     src=ROOT/next(iter(CONFIG['repositories'].values()))
     idx=json.loads((src/'index.json').read_text())
-    rec=idx['packs'][0]
-    pack=json.loads((src/rec['path']).read_text())
-    name=pack['emoji'][0]['id']
-    key=rec['sha256']+'#'+name
-    for alias in ['original','mirror','other','invalid']:
+    file=idx["noodles"][0]
+    name=file.removesuffix(".noodle")
+    key=hashlib.sha256((src/file).read_bytes()).hexdigest()+'#'+name
+    for alias in ['original','mirror','other','invalid','empty']:
         folder=tmp/alias
         shutil.copytree(src,folder)
         if alias=='other':
-            doc=json.loads((folder/rec['path']).read_text())
-            doc['name']='Second release'
-            data=json.dumps(doc).encode()
-            (folder/rec['path']).write_bytes(data)
-            (folder/'index.json').write_text(json.dumps({**idx,'packs':[
-                dict(path=rec['path'],sha256=hashlib.sha256(data).hexdigest(),bytes=len(data))]}))
-        if alias=='invalid':
-            (folder/'index.json').write_text(json.dumps({**idx,'packs':[{**rec,'path':'../outside/pack.json'}]}))
-    gif=(tmp/'original'/rec['path']).parent/(name+'.gif')
-    old=gif.read_bytes()
-    gif.write_bytes(old[:-1]+b'x')
+            with ZipFile(src/file) as z,ZipFile(folder/file,'w') as output:
+                for path in z.namelist():
+                    raw=z.read(path)
+                    if path=="manifest.json":raw=json.dumps({**json.loads(raw),"alt":"Second version"}).encode()
+                    output.writestr(path,raw)
+        if alias in ('invalid','empty'):
+            (folder/'index.json').write_text(json.dumps({**idx,'noodles':['../outside.noodle'] if alias=='invalid' else []}))
     cfg=tmp/'config.json'
-    cfg.write_text(json.dumps({'repositories':{x:x for x in ('original','mirror','other','invalid','offline')},
+    cfg.write_text(json.dumps({'repositories':{x:x for x in ('original','mirror','other','invalid','offline','empty')},
             'workspaces':{'team':{'platform':'slack','installed':{key:'teamdance'}}}}))
     async with client(cfg) as c:
         r=await invoke(c,'search_noodles',query=name)
@@ -96,7 +93,8 @@ async def check_cross(tmp):
         assert all('other' in h['repositories'] for h in scoped['results'])
         r=await invoke(c,'search_noodles',query='*',workspace='team',platform='slack',installed_only=True)
         assert r['total']==1 and r['results'][0]['installed_name']=='teamdance'
-        m=await invoke(c,'resolve_noodle',key=key,workspace='team',platform='slack')
+        (tmp/'original'/file).write_bytes(b'changed since import')
+        m=await invoke(c,'resolve_noodle' ,key=key,workspace='team',platform='slack')
         assert m['workspace_shortcode']==':teamdance:' and m['source']=='mirror'
         print('Duplicate IDs, broken sources, tampered binary, mirror recovery and installed alias OK')
 
@@ -117,12 +115,12 @@ async def check_http():
             path.write_text(json.dumps({'repositories':{'remote':remote}}))
             async with client(path) as c:
                 result=await invoke(c,'search_noodles',query='dance')
-                assert log and all(x.endswith('.json') and 'dance' not in x for x in log)
+                assert log[0]=='/index.json' and all(x.endswith('.noodle') and '?' not in x for x in log[1:])
                 first=result['results'][0]
                 r=await invoke(c,'resolve_noodle',key=first['key'],platform='linear')
-                assert log[-1].endswith('.gif') and r['asset_url'].startswith('http://127.0.0.1:')
-                assert r['local_path'] is None
-                print('Loopback catalog OK. Search requested metadata only.')
+                assert log[-1].endswith('.noodle') and r['noodle_url'].startswith('http://127.0.0.1:')
+                assert r['noodle_path'] is None
+                print('Loopback catalog OK. Search terms stayed local.')
         finally:
             srv.shutdown()
 

@@ -1,5 +1,4 @@
 // The hero stickers and wordmark. The homepage and the gallery share this file.
-// Wordmark start
 {
  const brand=document.querySelector('#brand')
  const bed=brand.closest('.sticker-bed')
@@ -26,6 +25,12 @@
   cancelAnimationFrame(gaze);gaze=0
   for(const eye of eyes)eye.removeAttribute('transform')
  })
+}
+// Wordmark start
+for(const brand of document.querySelectorAll('#brand,.extension')){
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const canMove=()=>!reduced.matches&&!document.body.classList.contains('still')
+ const width=brand.querySelector('.noodle-mark').viewBox.baseVal.width
  // Lift the letters and their outlines together near the pointer.
  const pops=[...brand.querySelectorAll('.pop')].map(node=>({node,x:Number(node.dataset.x)}))
  let target=0,position=0,amount=0,hover=false,focus=false,last=0,frame=0
@@ -49,7 +54,7 @@
  function follow(e){
   if(brand.classList.contains('grab'))return
   const rect=brand.getBoundingClientRect()
-  target=Math.max(-130,Math.min(130,346*((e.clientX-rect.left)/rect.width-.5)))
+  target=Math.max(-130,Math.min(130,width*((e.clientX-rect.left)/rect.width-.5)))
   if(!amount)position=target
   hover=true;wake()
  }

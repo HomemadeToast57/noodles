@@ -253,8 +253,16 @@ $('#cancel').onclick=()=>{reset();sound('close')}
 $('#help').onclick=()=>{$('dialog').showModal();sound('open')}
 $('dialog').onclose=()=>sound('close')
 $('#close').onclick=()=>$('dialog').close()
-for(const [id,name] of [['#demoPng','fire.png'],['#demoGif','love.gif'],['#demoSvg','hype.svg']]){
- $(id).onclick=()=>openFile(new File([Uint8Array.from(atob($(id+' img').src.split(',')[1]),ch=>ch.charCodeAt(0))],name))
+const samples=JSON.parse($('#samples').textContent)
+const demos=demoPlayback(player,key=>Uint8Array.from(atob(samples[key]),ch=>ch.charCodeAt(0)),inspect,reduced)
+for(const [id,member] of [['#demoPng','static.png'],['#demoGif','fallback.gif'],['#demoSvg','animated.svg']]){
+ $(id).onclick=async()=>{
+  try{
+   const sample=await demos.get($(id+' canvas').dataset.noodle)
+   const file=new File([sample.entries.get(member)],sample.name+'.'+member.split('.')[1])
+   await openFile(file)
+  }catch(e){failure(e)}
+ }
 }
 let dragDepth=0
 document.addEventListener('dragenter',e=>{e.preventDefault();dragDepth++;document.body.classList.add('drag')})

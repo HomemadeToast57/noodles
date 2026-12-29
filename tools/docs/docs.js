@@ -12,7 +12,7 @@ const icons = {
   python: 'M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2Zm2 5 3 3-3 3m6 0h5',
   playback: 'M22 12A10 10 0 1 1 2 12a10 10 0 1 1 20 0ZM10 8v8l6-4Z',
   validation: 'M12 2q4 3 9 3v6q0 7-9 11-9-4-9-11V5q5 0 9-3ZM8 12l3 3 5-6',
-  packs: 'm12 2 10 5-10 5L2 7Zm-10 10 10 5 10-5M2 17l10 5 10-5',
+  libraries: 'm12 2 10 5-10 5L2 7Zm-10 10 10 5 10-5M2 17l10 5 10-5',
   agents: 'M12 3v4M5 7h14q2 0 2 2v9q0 2-2 2H5q-2 0-2-2V9q0-2 2-2Zm3 5v3m8-3v3M1 12v3m22-3v3'
 }
 const entries = []
@@ -49,6 +49,7 @@ function highlight() {
   for (const link of all('#contents a')) link.classList.toggle('active', link.hash === '#' + active?.id)
 }
 function route() {
+  if (location.hash === '#packs') history.replaceState(null, '', '#libraries')
   const [id] = location.hash.slice(1).split('/')
   current = articles.find(article => article.id === id) || articles[0]
   for (const article of articles) article.hidden = article !== current
@@ -81,22 +82,23 @@ window.addEventListener('hashchange', route)
 window.addEventListener('scroll', highlight, { passive: true })
 route()
 
-// Render every size from the same URL, using the kit's JavaScript reader.
+// The live preview and the download share the same Core bytes.
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 let paused = reduced.matches, sample = 'hype'
 const assets = {}
 for (const [name, data] of Object.entries(samples)) {
   const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0))
-  const { alt, still, animation } = readNoodle(bytes.buffer)
   const url = URL.createObjectURL(new Blob([bytes]))
-  assets[name] = { alt, url, png: URL.createObjectURL(still), webp: animation && URL.createObjectURL(animation) }
+  assets[name] = { bytes, url, webp: !!inspect(bytes).animation }
   $(`[download="${name}.noodle"]`).href = url
 }
+const demos = demoPlayback(createPlayer(), key => assets[key].bytes, inspect, reduced)
 function preview() {
-  const { alt, url, webp, png } = assets[sample]
-  for (const img of all('.stage img')) {
-    img.src = webp && !paused ? webp : png
-    img.alt = alt
+  const { url, webp } = assets[sample]
+  for (const canvas of all('.stage canvas')) {
+    canvas.dataset.noodle = sample
+    canvas.dataset.still = paused
+    demos.refresh(canvas)
   }
   for (const button of all('[data-file]')) button.setAttribute('aria-pressed', button.dataset.file === sample)
   $('#motion').hidden = !webp

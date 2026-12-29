@@ -1,5 +1,7 @@
+import {popularKeys} from './popular.js'
 import {createPlayer} from './player.js'
-import {checked,catalog,openPack,asset,formats,reference,locationOf,read} from './reader.js'
+import {read,checked,media as libraryMedia,archive,locationOf,openLibrary,resolveEntry,indexBudget,bundledLibraries,checkNoodle} from './reader.js'
+import {maxBytes} from './core.js'
 const $=s=>document.querySelector(s), el=(tag,cl='',text='')=>{const n=document.createElement(tag);n.className=cl;n.textContent=text;return n}
 const cue=(...args)=>window.noodleCue?.(...args)
 const icon=id=>'<svg aria-hidden="true" class="icon"><use href="#'+id+'"/></svg>'
@@ -8,11 +10,10 @@ const dialog=$('#dialog'),grid=$('#grid'),q=$('#query'),body=$('#body'),pref=mat
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('noodle1.'+k))??d}catch{return d}}
 const put=(k,v)=>{try{localStorage.setItem('noodle1.'+k,JSON.stringify(v))}catch{notify('Changes apply to this tab only')}}
 let saved=new Set(get('saved',[])),still=pref.matches||get('still',false),tab='explore',filter='popular',current=null,timer
-const offline=globalThis.BUNDLE,base=offline?'https://sample.invalid/repository/index.json':new URL(document.documentElement.dataset.catalog,location.href).href
-const load=async(url,n)=>offline&&url.startsWith('https://sample.invalid/repository/')?Uint8Array.from(atob(offline[url.slice(34)]),c=>c.charCodeAt(0)):read(url,n)
-const repos=new Map(),media=new Map(),visible=new Set(),targets=new WeakMap()
-let community=[]
-const packs=()=>[...new Map([...repos.values()].flatMap(repo=>repo.packs.map(p=>[p.ref.sha256,p]))).values(),...community]
+const load=read
+const connected=new Map(),media=new Map(),visible=new Set(),targets=new WeakMap()
+let builtin=[],community=[]
+const libraries=()=>[...builtin,...connected.values(),...community]
 // Commit the destination immediately. A second input interrupts the motion.
 const canAnimate=()=>!pref.matches&&!still&&!document.hidden&&!!Element.prototype.animate
 const easeOut='cubic-bezier(.2,.8,.25,1)'
@@ -64,19 +65,13 @@ dialog.onclose=()=>{
  for(const im of body.querySelectorAll('canvas'))forget(im)
  body.replaceChildren();document.body.append($('#toast'));$('#toast').textContent='';sync()
 }
-async function mediaFile(e,ext){
- if(!e.original)return asset(e,ext,load)
- const types={jpg:'jpeg',svg:'svg+xml',ico:'x-icon'}
- const bytes=await checked(load,e.original,e.files[ext])
- return new Blob([bytes],{type:'image/'+(types[ext]||ext)})
-}
 async function cached(e,ext){
  if(media.size>=96)for(const [old,p] of media){
   if([...visible].some(img=>old.startsWith(targets.get(img)?.key+'.')))continue
-  media.delete(old);p.then(url=>URL.revokeObjectURL(url),()=>{});break
+  media.delete(old);p.then(({url})=>URL.revokeObjectURL(url),()=>{});break
  }
  const k=e.key+'.'+ext
- if(!media.has(k))media.set(k,mediaFile(e,ext).then(URL.createObjectURL.bind(URL)).catch(err=>{media.delete(k);throw err}))
+ if(!media.has(k))media.set(k,libraryMedia(e,ext,load).then(blob=>({url:URL.createObjectURL(blob),blob,duration:e.duration})).catch(err=>{media.delete(k);throw err}))
  return media.get(k)
 }
 const makerDialog=$('#makerDialog')
@@ -117,74 +112,71 @@ document.addEventListener('drop',e=>{
 })
 const player=createPlayer()
 function forget(im){player.detach(im);im.stamp=(im.stamp||0)+1;observer.unobserve(im);visible.delete(im)}
-// Pre-verified GIF periods for the three demo packs without optional loopMs.
-const firstReleases=new Set(["0a44e3aa7f989cb8389f065e30596f0488268ebbe993f1c7d3e34e21052aea22", "ffe90139311fb5b323c52bce8de7b48cff733a224ac5cef5ce6c9b619360e928", "fc3af41604e13f8c02ca8f2fb470b6469cd6eaa473bce9bb668dd7e03561a319"])
-// Keep the early Studio packs as development fixtures only. A different
-// publisher can still use the same shortcodes or directory names.
-const retiredStudio=new Set([...firstReleases,'9762015d72d10eff65341c488c6bfefd91c3ae0da8609daab21b9f92930809cb'])
-const legacyLoops=new Map()
-async function loopDuration(e){
- if(e.loopMs)return e.loopMs
- if(firstReleases.has(e.ref.sha256))return 1440
- if(!legacyLoops.has(e.key)){
-  if(legacyLoops.size>=256)legacyLoops.delete(legacyLoops.keys().next().value)
-  legacyLoops.set(e.key,asset(e,'gif',load).then(blob=>blob.arrayBuffer()).then(bytes=>gifInfo(new Uint8Array(bytes)).ms).catch(err=>{legacyLoops.delete(e.key);throw err}))
+
+// A new index has filenames only. Resolve identity from verified bytes,
+// including when someone clicks a tile before its preview finishes.
+const savedSources=new Map(get('savedSources',[]))
+const savedKey=e=>e.remote&&!e.verified?savedSources.get(e.href):e.key
+const revision=e=>e.archive?'library:'+e.archive.sha256+'#'+e.id:e.key
+async function prepare(e,wanted){
+ if(!e.remote||e.verified)return
+ const before=e.key
+ if(!await resolveEntry(e,wanted))return
+ for(const button of grid.querySelectorAll('[data-key="'+before+'"]')){
+  button.dataset.key=e.key
+  button.classList.toggle('selected',saved.has(e.key))
+  button.setAttribute('aria-pressed',saved.has(e.key))
  }
- return legacyLoops.get(e.key)
+ // A bundled community tile may use a legacy key for favorites.
+ const duplicate=!current&&[...grid.querySelectorAll('canvas[data-id="'+e.id+'"]')].some(canvas=>{
+  const other=targets.get(canvas)
+  return other&&other!==e&&revision(other)===e.key
+ })
+ if(duplicate)render()
+ else if(tab==='saved'&&!saved.has(e.key))render()
 }
-// Reuse one verified blob URL across all instances, including animated PNG.
-// Draw the default frame into the canvas when motion is disabled.
-async function displayOriginal(img,e,stale){
- const url=await cached(e,e.ext)
- if(stale())return
- const poster=new Image()
- poster.src=url
- await poster.decode()
- if(stale())return
- const w=poster.naturalWidth,h=poster.naturalHeight,side=Math.min(256,Math.max(w,h))
- const scale=side/Math.max(w,h)
- img.width=img.height=side
- if(!still&&e.animated){
-  img.style.background='url("'+url+'") center / contain no-repeat'
-  img.dataset.media=e.ext
- }else{
-  img.style.background=''
-  img.getContext('2d').drawImage(poster,(side-w*scale)/2,(side-h*scale)/2,w*scale,h*scale)
-  img.dataset.media='png'
- }
+async function action(e,button,run){
+ if(!e.remote||e.verified)return run()
+ button.disabled=true
+ try{await prepare(e);if(button.isConnected)run()}
+ catch{notify('Could not verify '+e.id+'.noodle')}
+ finally{button.disabled=false}
+}
+function unavailable(img,e){
+ player.detach(img);img.dataset.media='text'
+ img.setAttribute('aria-label',e.id+' unavailable')
+ const ctx=img.getContext('2d');ctx.clearRect(0,0,128,128);ctx.fillStyle=getComputedStyle(img).color;ctx.fillText(':'+e.id+':',2,65,124)
 }
 async function display(img){
  const e=targets.get(img);if(!e)return
  const stamp=img.stamp=(img.stamp||0)+1
  const stale=()=>img.stamp!==stamp||!img.isConnected
  if(document.hidden||makerDialog.open||!visible.has(img)){player.detach(img);return}
- if(e.original){
-  try{await displayOriginal(img,e,stale);return}
-  catch{if(stale())return}
+ if(e.remote){
+  try{await prepare(e,()=>!stale()&&visible.has(img)&&!document.hidden)}
+  catch{if(!stale())unavailable(img,e);return}
+  if(stale()||!e.verified)return
+  img.setAttribute('aria-label',e.alt)
  }
- const fullMotion=!navigator.connection?.saveData
- const order=e.original?[]:img.variant==='gif'&&!still&&e.files.gif?['gif','png']:formats(e,!still,true,fullMotion,fullMotion&&!!window.Path2D)
+ const order=!still&&e.animated?['webp','png']:['png']
  if(order[0]==='png')player.detach(img)
  for(const ext of order){
   try{
-   const url=await cached(e,ext)
+   const {url,blob,duration}=await cached(e,ext)
    if(stale())return
    if(ext==='png'){
     const poster=new Image();poster.src=url;await poster.decode()
     if(stale())return
     player.detach(img)
-    const ctx=img.getContext('2d');ctx.clearRect(0,0,128,128);ctx.drawImage(poster,0,0)
+    const ctx=img.getContext('2d');ctx.clearRect(0,0,128,128);ctx.drawImage(poster,0,0,img.width,img.height)
     img.dataset.media='png'
    }else{
-    const [ms,blob]=await Promise.all([loopDuration(e),fetch(url).then(r=>r.blob())])
-    if(stale())return
-    await player.attach(img,e.key+'.'+ext,ext,ms,blob)
+    await player.attach(img,e.key+'.'+ext,ext,duration,blob)
    }
    return
   }catch{if(stale())return}
  }
- player.detach(img);img.dataset.media='text'
- const ctx=img.getContext('2d');ctx.clearRect(0,0,128,128);ctx.fillStyle=getComputedStyle(img).color;ctx.fillText(':'+e.id+':',2,65,124)
+ unavailable(img,e)
 }
 const observer=new IntersectionObserver(entries=>{for(const {target:t,isIntersecting:v} of entries){if(!t.isConnected){forget(t);continue}if(v)visible.add(t);else visible.delete(t);display(t)}})
 function picture(e,variant){const im=el('canvas');im.width=im.height=128;im.variant=variant;im.setAttribute('role','img');im.setAttribute('aria-label',e.alt);im.dataset.id=e.id;if(e.original)im.dataset.original=e.ext;if(e.tags.includes('devicon'))im.classList.add('product-logo');targets.set(im,e);observer.observe(im);return im}
@@ -193,43 +185,32 @@ document.addEventListener('visibilitychange',sync)
 function motion(){document.body.classList.toggle('still',still);const m=$('#motion');m.innerHTML=icon(still?'play':'pause')+(still?'Play all':'Pause all');m.setAttribute('aria-label',m.textContent);sync()}
 $('#motion').onclick=()=>{still=!still;cue('toggle');put('still',still);motion();pop($('#motion .icon'))};pref.onchange=()=>{still=pref.matches;motion()}
 function saveButton(e){
- const b=button('Save '+e.id,()=>{if(saved.has(e.key))saved.delete(e.key);else saved.add(e.key);put('saved',[...saved]);cue(saved.has(e.key)?'select':'tap',.32,'bubble');update();pop(b.querySelector('svg'));if(tab==='saved')render('remove');else counts()},'round fav','save')
+ const b=button('Save '+e.id,()=>action(e,b,()=>{
+  if(saved.has(e.key)){
+   saved.delete(e.key)
+   for(const [url,key] of savedSources)if(key===e.key)savedSources.delete(url)
+  }else{
+   saved.add(e.key)
+   if(e.remote)savedSources.set(e.href,e.key)
+  }
+  put('savedSources',[...savedSources]);put('saved',[...saved])
+  cue(saved.has(e.key)?'select':'tap',.32,'bubble');update();pop(b.querySelector('svg'))
+  if(tab==='saved')render('remove');else counts()
+ }),'round fav','save')
  b.dataset.key=e.key
  function update(){for(const x of document.querySelectorAll('[data-key="'+e.key+'"]')){x.classList.toggle('selected',saved.has(e.key));x.setAttribute('aria-pressed',saved.has(e.key))}}
  b.classList.toggle('selected',saved.has(e.key));b.setAttribute('aria-pressed',saved.has(e.key));return b
 }
 function counts(){
- const badge=$('#count'),value=saved.size?String(saved.size):''
+ const keys=new Set()
+ if(saved.size)for(const group of libraries())for(const item of group.emoji)if(saved.has(savedKey(item)))keys.add(savedKey(item))
+ const badge=$('#count'),value=keys.size?String(keys.size):''
  if(badge.textContent!==value){badge.textContent=value;if(value)pop(badge)}
 }
 function downloadURL(url,name){let a=el('a');a.download=name;a.href=url;a.click();cue('success')}
-async function download(e,ext,name=e.id){try{const file=name+'.'+(ext==='smooth'?'smooth.webp':ext);downloadURL(await cached(e,ext),file);notify(file+' downloaded')}catch{notify('Could not verify this file')}}
+async function download(e,ext,name=e.id){try{const file=name+'.'+(ext==='smooth'?'smooth.webp':ext);downloadURL((await cached(e,ext)).url,file);notify(file+' downloaded')}catch{notify('Could not verify this file')}}
 async function copy(text){try{await navigator.clipboard.writeText(text);cue('ready');notify('Copied')}catch{window.prompt('Copy this text',text)}}
-// Inspect the verified export bytes. A GIF may have repeated control blocks,
-// so count image descriptors and sum their actual delays.
-function gifInfo(a){
- let i=0,frames=0,ms=0,transparent=true,delay=0,alpha=false
- const need=ok=>{if(!ok)throw Error('Invalid GIF structure')}
- function take(n){const start=i;i+=n;need(i<=a.length);return start}
- const u8=()=>a[take(1)], word=()=>u8()+(u8()<<8)
- const skip=()=>{for(let n=u8();n;n=u8())take(n)}
- const colors=v=>{if(v&128)take(3*(2<<(v&7)))}
- take(6);const w=word(),h=word(),packed=u8();take(2);colors(packed)
- for(;;){
-  const kind=u8()
-  if(kind===59)break
-  if(kind===33){
-   if(u8()===249){need(u8()===4);alpha=!!(u8()&1);delay=word()*10;take(1);need(u8()===0)}
-   else skip()
-  }else{
-   need(kind===44);take(8);colors(u8());take(1);skip()
-   frames++;ms+=delay;transparent=transparent&&alpha;delay=0;alpha=false
-  }
- }
- need(frames>0)
- return {w,h,frames,transparent,ms,fps:ms?Math.round(frames*10000/ms)/10:0}
-}
-function slackName(e){return e.original||e.source?e.id:'noodle'+e.id.replace(/[-_]/g,'')}
+function slackName(e){return e.original||e.source||e.remote?e.id:'noodle'+e.id.replace(/[-_]/g,'')}
 let encoder
 function galleryEncoder(){
  if(!encoder)encoder=new Promise((resolve,reject)=>{
@@ -247,29 +228,24 @@ function galleryEncoder(){
  })
  return encoder
 }
-const animated=e=>e.original?!!e.animated:!!e.files.gif
+const animated=e=>!!e.animated
 async function galleryExport(e,slack){
- const motion=animated(e),ext=motion?'gif':'png'
- if(slack&&!e.original)return mediaFile(e,ext)
- // The bundled artwork already has verified Core-sized posters and WebPs.
- if(!slack&&!e.original&&(!motion||e.files.smooth)&&repos.get(base)?.packs.some(p=>p.ref===e.ref)){
-  const files=[['manifest.json',new TextEncoder().encode(JSON.stringify({version:1,name:e.id,alt:e.alt})+'\n')]]
-  for(const [file,kind] of [['static.png','png'],['animated.webp','smooth']]){
-   if(kind==='smooth'&&!motion)continue
-   files.push([file,new Uint8Array(await (await mediaFile(e,kind)).arrayBuffer())])
-  }
-  return zip(files).slice(0,undefined,'application/octet-stream')
- }
- const blob=await (await fetch(await cached(e,e.ext||ext))).blob()
- // Preserve the source for Slack when it already fits the gallery export budget.
- if(slack&&e.ext===ext&&blob.size<128000){
-  if(!motion)return blob
-  const gif=gifInfo(new Uint8Array(await blob.arrayBuffer()))
-  if(gif.frames<=50&&gif.ms<=5000)return blob
- }
+ const data=await archive(e)
+ const file=new Blob([data],{type:'application/octet-stream'})
+ if(!slack)return file
+ // Built-in libraries include a checked GIF. For other libraries the
+ // offline Maker can derive a destination-specific export from Core.
+ if(e.archive&&!e.original)return libraryMedia({...e,bytes:data},animated(e)?'gif':'png')
  const encode=await galleryEncoder()
- const result=await encode(blob,e.id,e.alt,motion,slack)
- return slack?result:result.archive
+ return encode(file)
+}
+async function downloadOriginal(e){
+ try{
+  const bytes=await checked(load,e.original,e.files[e.ext])
+  const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}))
+  downloadURL(url,e.id+'.'+e.ext)
+  setTimeout(()=>URL.revokeObjectURL(url),20000)
+ }catch{notify('Could not verify the original')}
 }
 async function downloadNoodle(e,b,slack=false){
  if(b.disabled)return
@@ -277,6 +253,7 @@ async function downloadNoodle(e,b,slack=false){
  const label=b.lastChild,old=label?.textContent
  if(label?.nodeType===3)label.textContent='Preparing…'
  try{
+  await prepare(e)
   const blob=await galleryExport(e,slack)
   const filename=slack?slackName(e)+(animated(e)?'.gif':'.png'):e.id+'.noodle'
   const link=URL.createObjectURL(blob)
@@ -354,13 +331,11 @@ function detail(e,p){
  }
  if(e.original){
   const kb=Math.ceil(e.files[e.ext].bytes/1000)
-  $('#other').append(button('Original '+e.ext.toUpperCase()+' · '+kb+' KB',()=>download(e,e.ext),'outline','down'))
+  $('#other').append(button('Original '+e.ext.toUpperCase()+' · '+kb+' KB',()=>downloadOriginal(e),'outline','down'))
   $('#info').append(button(p.name,()=>{dialog.close();go('explore',p)}),el('span','','Community · artist and license unknown'))
-  $('#ref').append(button('Slack instructions',slackHelp))
-  sync()
-  return
+ }else{
+  $('#info').append(button(p.name,()=>{dialog.close();go('explore',p)}),el('span','',p.author?p.author+' · '+p.license:'Connected library'))
  }
- $('#info').append(button(p.name,()=>{dialog.close();go('explore',p)}),el('span','',p.author+' · '+p.license))
  if(p.notices){
   const credit=button('Credits',async()=>{
    try{
@@ -371,8 +346,8 @@ function detail(e,p){
   })
   $('#info').append(credit)
  }
- // Only expose outbound links for the curated repository, never arbitrary pack metadata.
- if(repos.get(base)?.packs.includes(p)){
+ // External links come only from the built-in credits.
+ if(builtin.includes(p)){
   const upstream=(label,url)=>{
    const link=el('a','',label+' ↗')
    link.href=url;link.target='_blank';link.rel='noopener noreferrer'
@@ -382,19 +357,17 @@ function detail(e,p){
   if(/^https:\/\/(?:raw\.githubusercontent\.com|media\.githubusercontent\.com|cdn\.discordapp\.com|fonts\.gstatic\.com)\//.test(url))upstream('Source file',url)
   if(e.id==='partyparrot')upstream('Pixel rainbow GIF','https://raw.githubusercontent.com/jmhobbs/cultofthepartyparrot.com/9dd863d2a8862c125e2b982a83e6a6913a5fc649/parrots/parrot.gif')
  }
- const kb=x=>Math.ceil(e.files[x].bytes/1000)+' KB'
- const web=e.files.smooth?'smooth':'webp'
- for(let x of ['svg',web,e.files.gif?'png':''])if(e.files[x]){
-  const label=x==='svg'?'SVG':x==='png'?'PNG':'WebP'
-  $('#other').append(button(label+' · '+kb(x),()=>download(e,x),'outline'))
+ for(const x of animated(e)?['webp','png']:['png']){
+  $('#other').append(button(x==='png'?'PNG':'WebP',()=>download(e,x),'outline'))
  }
- $('#ref').append(button('Copy emoji reference',()=>copy(JSON.stringify(reference(e))),'','link'),button('Slack instructions',slackHelp))
+ $('#ref').append(button('Copy library URL',()=>copy(p.url||new URL('index.json',e.href).href),'','link'),button('Slack instructions',slackHelp))
  sync()
 }
 function tile(e,p){
  const card=el('article','tile'),face=el('button','face')
  
- face.append(picture(e),el('span','short',':'+e.id+':'));face.onclick=()=>detail(e,p)
+ face.append(picture(e),el('span','short',':'+e.id+':'));face.onclick=()=>action(e,face,()=>detail(e,p))
+ face.setAttribute('aria-description',p.name)
  card.append(face,saveButton(e),button('Download '+e.id+'.noodle',ev=>downloadNoodle(e,ev.currentTarget),'round quick','down'))
  return card
 }
@@ -415,7 +388,7 @@ function go(next,p=null,selection=''){
  render(changed?'tab':'')
  filters.scrollLeft=0
 }
-for(const id of ['explore','saved','packs','brand'])$('#'+id).onclick=()=>{
+for(const id of ['explore','saved','brand'])$('#'+id).onclick=()=>{
  const next=id==='brand'?'explore':id
  go(next,null,next==='explore'?'popular':'')
 }
@@ -461,32 +434,17 @@ function startPage(cards){
  page={cards,next,shown:0,target:batchSize}
  fillRows()
 }
-// A short editorial shelf. Pin the source as well as the name so connecting
-// another repo cannot replace a pick with a different image of the same name.
-const popularKeys=[
- 'Random/typingcat.gif','Party Parrot/partyparrot.gif','Random/alert.gif','noto/1/eyes',
- 'community/1/jammies-dog','Blob Cats/meow_party.gif','Random/mic-drop.gif','Random/dumpster-fire.gif',
- 'Hangouts Blob/blob_smiley.png','Random/bananadance.gif','Random/loading.gif','Random/done.jpg',
- 'Random/roadrunner_head.png','Random/mild-panic-intensifies.gif','Random/side-eye.gif','Random/keanu-thanks.gif',
- 'Random/thankyou.gif','Meme/excuseme.gif','Random/shaking-fist-dark-mode.gif','Hangouts Blob/party_blob.gif',
- 'Random/this-is-fine-fire.gif','Random/roll-safe.png','Random/100.gif','Blob Cats/meow_bongo.png',
- 'Random/plus1.png','Meme/troll.png','Random/catjam.gif','Random/facepalm.gif',
- 'Random/conceit.png','Random/spiderman.gif','Random/mindblown.gif','Hangouts Blob/blob-yes.png',
- 'Random/candycane.png','Meme/stonks.png','Random/clapping.gif','Random/nyancat.gif',
- 'Random/meow_attention.png','Random/99.png','Random/popcorn.gif','Meme/doge.png'
-]
 let popular=[]
 function popularCards(builtin,groups){
- if(!groups.length)return []
  const wanted=new Set(popularKeys),found=new Map()
  for(const p of [...builtin,...groups])for(const e of p.emoji){
-  const key=p.external?e.key.slice('community:'.length):p.ref.path.replace(/pack\.json$/,e.id)
+  const key=p.external?e.key.slice('community:'.length):p.slug+'/'+e.id
   if(wanted.has(key))found.set(key,[e,p])
  }
  return popularKeys.map(key=>found.get(key)).filter(Boolean)
 }
 // Start with familiar shortcodes. Interleave the rest so paging never means
-// scrolling through one entire pack before seeing another collection.
+// scrolling through one entire library before seeing another collection.
 const highlights=[
  'jammies-dog','meow-party','goat','postman','eyes','taco','party-blob','facepalm','openapi','rocket','clapping',
  'teams-eyes','100','claude','meow_attention','joystick','sushi','sloth','mind-blown','confetti','point-up',
@@ -496,12 +454,12 @@ const highlights=[
  'python','laptop','burger','rock-on','tw-trophy','cool','beer-mug','pinching-hand','rust','doughnut'
 ]
 function mixExplore(cards){
- const builtin=new Set(repos.get(base)?.packs)
+ const curated=new Set(builtin)
  const rank=new Map(highlights.map((id,i)=>[id,i]))
  const order=new Map(),next=new Map()
  for(const [e,p] of cards){
   if(e.featured)order.set(e,e.rank)
-  else if(builtin.has(p)&&rank.has(e.id)){
+  else if(curated.has(p)&&rank.has(e.id)){
    order.set(e,rank.get(e.id))
    rank.delete(e.id)
   }else{
@@ -567,18 +525,17 @@ function render(change){
 function drawGallery(){
  page=null
  for(const im of grid.querySelectorAll('canvas')){forget(im)}
- grid.replaceChildren();grid.classList.toggle('packs',tab==='packs');counts()
+ grid.replaceChildren();counts()
  selectTab()
  // Search from Popular spans all sources. Clearing it returns to the shelf.
- const showPopular=tab==='explore'&&!current&&(popular.length>0||loadingBase&&!offline)
+ const showPopular=tab==='explore'&&!current&&(popular.length>0||loadingBase)
  const activeFilter=filter==='popular'&&(!showPopular||q.value.trim())?'':filter
  grid.classList.toggle('popular',activeFilter==='popular')
- const mode=current?'pack':tab==='packs'?'folders':showPopular?'explore':'moods'
- const reuse=filters.dataset.mode===mode&&!current&&tab!=='packs'
+ const mode=current?'library':showPopular?'explore':'moods'
+ const reuse=filters.dataset.mode===mode&&!current
  filters.dataset.mode=mode
  if(!reuse)filters.replaceChildren()
- if(current)filters.append(button('All emoji',()=>go('explore'),'pill'),el('strong','',current.name),...(current.external?[]:[button('Get pack',()=>bundle(current),'pill','down')]))
- else if(tab==='packs')filters.append(el('strong','',(packs().length-community.length)+' packs'+(community.length?' · '+community.length+' community folders':'')),button('Host a pack',hosting,'pill','plus'))
+ if(current)filters.append(button('All emoji',()=>go('explore'),'pill'),el('strong','',current.name))
  else if(!reuse)for(const tag of [...(showPopular?['Popular']:[]),'All','Animated','Text','Work','Party','Animals','Tech','Food','Love','Awkward','Tired','Happy']){
   const f=tag==='All'?'':tag.toLowerCase(),b=button(tag,event=>{
    if(f===filter&&!q.value)return
@@ -599,16 +556,16 @@ function drawGallery(){
   b.setAttribute('aria-pressed',selected)
  }
  requestAnimationFrame(showFilterEdges)
- if(!packs().length&&(loadingBase||baseFailure)){
+ if(!libraries().length&&(loadingBase||baseFailure)){
   const state=el('div','empty')
   state.setAttribute('role','status')
   if(loadingBase)state.append(el('p','','Loading emoji…'))
-  else state.append(el('h2','','Couldn’t load the emoji library'),el('p','','Check that the repository is online.'),button('Try again',loadBase,'outline'))
+  else state.append(el('h2','','Couldn’t load the emoji library'),el('p','','Check that the library is online.'),button('Try again',loadBase,'outline'))
   grid.append(state)
   return
  }
  if(activeFilter==='popular'){
-  for(const [entry,pack] of popular)grid.append(tile(entry,pack))
+  for(const [entry,group] of popular)grid.append(tile(entry,group))
   const all=button('Explore all emoji',()=>go('explore'),'outline')
   all.style.gridColumn='1 / -1'
   grid.append(all)
@@ -617,20 +574,22 @@ function drawGallery(){
  const shortcode=q.value.toLowerCase().trim().replace(/:/g,'')
  const exact=shortcode.replace(/[_ -]/g,'')
  const words=q.value.toLowerCase().replace(/[:_-]/g,' ').trim().split(/\s+/).map(w=>synonyms[w]||w)
- const cards=[]
- for(const p of current?[current]:packs()){
+ const cards=[],seen=new Set()
+ for(const p of current?[current]:libraries()){
   let entries=p.emoji.filter(e=>{
-   if(tab==='saved'&&!saved.has(e.key))return false
-   if(activeFilter&&(activeFilter==='animated'?!(e.original?e.animated:e.files.gif):!e.tags.includes(activeFilter)))return false
+   if(tab==='saved'&&!saved.has(savedKey(e)))return false
+   if(activeFilter&&(activeFilter==='animated'?!e.animated:!e.tags.includes(activeFilter)))return false
    if(!shortcode)return true
    const terms=e.terms??=[e.id.replace(/[-_]/g,' '),e.alt,p.name,slackName(e),...e.tags].join(' ').toLowerCase()
    return (words.every(w=>terms.includes(w))||!!exact&&[e.id,...e.tags].some(k=>k.replace(/[-_ ]/g,'')===exact))
   })
   if(!entries.length)continue
-  if(tab==='packs'){
-   const card=el('button','pack'),thumbs=el('span');thumbs.append(...p.emoji.slice(0,4).map(picture))
-   card.append(thumbs,el('strong','',p.name),el('small','',p.emoji.length+' emoji · '+p.author));card.onclick=()=>go('explore',p);grid.append(card)
-  }else for(const e of entries)cards.push([e,p])
+  for(const e of entries){
+   const identity=revision(e)
+   if(seen.has(identity))continue
+   seen.add(identity)
+   cards.push([e,p])
+  }
  }
  if(!current&&!q.value&&tab==='explore')mixExplore(cards)
  if(exact){
@@ -654,15 +613,48 @@ function help(){
  <button class="solid full" id="starter">Download starter kit</button>
  <p><a href="docs.html">Get started</a> · <a href="docs.html#core">Read the standard</a> · <a href="https://github.com/HomemadeToast57/noodles/blob/main/NOODLE.md">GitHub ↗</a></p>
  <h3>Share a collection</h3>
- <p>Teams can also publish packs on their own servers. This gallery shows how an app can browse them.</p>
+ <p>Host a folder of .noodle files and share one URL with your team.</p>
  <div id="buttons" class="row"></div></div>`)
  $('#starter').onclick=()=>downloadURL('Noodles-Starter.zip' /* offline */,'Noodles-Starter.zip')
- $('#buttons').append(button('Host a pack',hosting,'outline'),button('Add repo',manage,'outline','plus'))
+ $('#buttons').append(button('Create a library',hosting,'outline'),button('Add library',manage,'outline','plus'))
  sync()
 }
 function hosting(){
- show('<div class="inner"><h2 id="title">Host your own pack</h2><p>Choose a collection under Packs and select Get pack. Unzip the download. Keep the credits and license with the files and check redistribution rights.</p><p>Serve the folder on a static HTTPS host. Allow cross-origin reads for public files. Share the index.json URL so other apps can discover your pack.</p><div id="buttons" class="row"></div></div>')
- $('#buttons').append(button('Browse packs',()=>{dialog.close();go('packs')},'solid'),button('Add repo',manage,'outline','plus'));sync()
+ show(`<div class="inner library-dialog"><h2 id="title">Create a library</h2>
+  <p>Choose your .noodle files. We’ll make an index and put everything in one ZIP on this device.</p>
+  <form><label>Library name<input name="title" required maxlength="80" placeholder="Team emoji"></label>
+  <label>Noodles<input type="file" multiple required accept=".noodle" name="items"></label>
+  <p class="error" role="alert"></p><button class="solid full">Download library ZIP</button></form>
+  <p>Unzip it on an HTTPS host that allows cross-origin reads. Share the folder URL. Include any required artwork credits before publishing.</p>
+  <a href="docs.html#libraries">Read the hosting guide ↗</a></div>`)
+ const form=body.querySelector('form')
+ form.onsubmit=async ev=>{
+  ev.preventDefault()
+  const submit=form.querySelector('button'),error=form.querySelector('.error')
+  submit.disabled=true;error.textContent=''
+  try{
+   const name=form.elements.title.value.trim(),items=[...form.elements.items.files]
+   if(!name)throw Error('Enter a library name.')
+   if(items.reduce((total,f)=>total+f.size,0)>40*1024*1024)throw Error('This ZIP builder supports up to 40 MiB at once.')
+   if(items.length+1>=65535)throw Error('Too many entries for a single ZIP32 archive. Host the folder directly.')
+   const files=new Map()
+   for(const file of items){
+    if(file.size>maxBytes||!file.name.endsWith('.noodle'))throw Error('Choose .noodle files up to 2 MB.')
+    const data=new Uint8Array(await file.arrayBuffer())
+    const item=await checkNoodle(data)
+    const filename=item.name+'.noodle'
+    if(files.has(filename))throw Error('Two emoji use the name '+item.name+'. Rename one in Make.')
+    files.set(filename,data)
+   }
+   if(!form.isConnected)return
+   const index={version:1,name,noodles:[...files.keys()]}
+   const data=new TextEncoder().encode(JSON.stringify(index))
+   if(data.length>indexBudget)throw Error('This gallery supports index files up to 2 MiB.')
+   const url=URL.createObjectURL(zip([['index.json',data],...files]))
+   downloadURL(url,'noodles-library.zip');setTimeout(()=>URL.revokeObjectURL(url),30000)
+  }catch(err){error.textContent=err.message}
+  finally{submit.disabled=false}
+ }
 }
 function slackHelp(){
  show('<div class="inner"><h2 id="title">Use one in Slack</h2><p>Download the GIF or PNG for Slack. On Slack desktop, open the emoji picker, select Add Emoji and upload the image. Enter the filename without the extension or colons, then save. If the name is taken, choose another. Workspace permissions apply.</p></div>')
@@ -670,32 +662,54 @@ function slackHelp(){
 }
 $('#host').onclick=hosting
 $('#about').onclick=help
-async function connect(input){
- const c=await catalog(input,load),loaded=[]
- if(c.url===base)c.packs=c.packs.filter(p=>!retiredStudio.has(p.sha256))
- for(let i=0;i<c.packs.length;i+=4)loaded.push(...await Promise.all(c.packs.slice(i,i+4).map(p=>openPack(p,load))))
- repos.set(c.url,{name:c.name,packs:loaded});return loaded
+function persist(){
+ put('libraries',[...connected.keys()])
+ if(![...connected.values()].some(g=>g.unavailable))$('#message').textContent=''
 }
-function persist(){put('repos',[...repos.keys()].filter(x=>x!==base))}
 function manage(){
- show('<div class="inner"><h2 id="title">Your repositories</h2><p>Add a public Noodle Packs catalog. This browser will contact the host for metadata and images on each visit. Only add sources you trust.</p><form><label for="address">Repository URL</label><input type="url" required id="address" placeholder="https://example.org/emoji/index.json"><button class="solid full">Connect repository</button><p class="error" role="status"></p></form><div id="list"></div><button id="guide" class="outline full">How to host your own</button></div>')
- for(const [url,r] of repos){
-  const item=el('div','repo row'),info=el('div');info.append(el('strong','',r.name),el('small','',url===base?'Built in · '+r.packs.length+' packs':url));item.append(info)
-  if(url!==base)item.append(button('Remove',()=>{repos.delete(url);persist();go('explore');manage()},'outline'))
-  $('#list').append(item)
+ show(`<div class="inner library-dialog"><h2 id="title">Add library</h2>
+  <p>Paste the URL of a folder containing index.json and .noodle files. The gallery reads the list first and loads emoji as you browse. Only connect hosts you trust.</p>
+  <form><label for="address">Library URL</label><input type="url" required id="address" placeholder="https://example.org/emoji/" spellcheck="false">
+  <p class="error" role="alert"></p><button class="solid full">Connect library</button></form>
+  <div id="list"></div><button id="guide" class="outline full">Create a library</button></div>`)
+ const form=body.querySelector('form'),error=form.querySelector('.error')
+ async function connect(input,b){
+  b.disabled=true;error.textContent=''
+  const label=b.textContent;b.textContent='Checking…'
+  try{
+   const library=await openLibrary(input)
+   if(!form.isConnected||!dialog.open)return
+   connected.set(library.url,library);persist();cue('success')
+   dialog.close();go('explore',library)
+   notify(library.name+' · '+library.emoji.length+' emoji')
+  }catch(err){
+   cue('error')
+   error.textContent=err instanceof TypeError?'Could not reach the library. Check the URL and cross-origin access.':err.message
+  }finally{b.disabled=false;b.textContent=label}
+ }
+ for(const [url,r] of connected){
+  const row=el('div','library-row'),info=el('div')
+  const open=button(r.name,()=>{dialog.close();go('explore',r)})
+  open.disabled=!!r.unavailable
+  info.append(open,el('small','',url))
+  row.append(info,button('Refresh',ev=>connect(url,ev.currentTarget),'outline'),button('Remove',()=>{
+   connected.delete(url);persist();go('explore');manage()
+  },'outline'))
+  $('#list').append(row)
+ }
+ const previous=get('repos',[])
+ if(previous.length){
+  const old=el('div')
+  old.append(el('p','','These older sources need new library URLs.'))
+  for(const url of previous)old.append(el('p','',url))
+  old.append(button('Dismiss',()=>{put('repos',[]);old.remove()},'outline'))
+  $('#list').append(old)
  }
  $('#guide').onclick=hosting
- $('form').onsubmit=async ev=>{
-  ev.preventDefault()
-  const form=ev.currentTarget,b=form.querySelector('button');b.disabled=true;b.textContent='Checking…'
-  try{const url=locationOf($('#address').value);if(url===base)throw Error('Already included');const added=await connect(url);persist();cue('success');go('explore',added.length===1?added[0]:null);if(form.isConnected)dialog.close();notify('Repository connected')}
-  catch(err){cue('error');form.querySelector('p').textContent=err.message+'. Check the URL and cross-origin settings.'}
-  finally{b.disabled=false;b.textContent='Connect repository'}
- }
+ form.onsubmit=ev=>{ev.preventDefault();connect($('#address').value.trim(),form.querySelector('button'))}
  sync()
 }
 $('#add').onclick=manage
-// ZIP store mode, no compression dependencies. Inputs are validated ASCII paths.
 function zip(files){
  const head=[],dir=[];let offset=0,length=0
  const bytes=(...args)=>{const a=[];for(const [v,n] of args)for(let j=0;j<n;j++)a.push((v>>>(8*j))&255);return new Uint8Array(a)}
@@ -709,56 +723,32 @@ function zip(files){
  return new Blob([...head,...dir,bytes([0x06054b50,4],[0,4],[files.length,2],[files.length,2],[length,4],[offset,4],[0,2])],{type:'application/zip'})
 }
 async function notices(p){
- return Promise.all(Object.entries(p.notices||{}).map(async ([name,rec])=>[name,await checked(load,new URL(name,p.ref.url).href,rec)]))
-}
-async function bundle(p){
- try{
-  notify('Preparing verified files…')
-  const {path,bytes,sha256}=p.ref,folder=path.slice(0,-9),index={version:1,name:p.name,packs:[{path,bytes,sha256}]}
-  const files=[['index.json',new TextEncoder().encode(JSON.stringify(index))],[path,p.data]]
-  if(repos.get(base)?.packs.includes(p) && p.author==='Noodles Studio' && p.license==='MIT')files.push(['LICENSE.txt',await load(new URL('LICENSE.txt',base).href,4096)])
-  for(const [name,data] of await notices(p))files.push([folder+name,data])
-  for(const e of p.emoji)for(const x of ['png','gif','webp','smooth','svg'])if(e.files[x]){
-   const data=await asset(e,x,load);files.push([folder+e.id+'.'+(x==='smooth'?'smooth.webp':x),new Uint8Array(await data.arrayBuffer())])
-  }
-  const url=URL.createObjectURL(zip(files));downloadURL(url,path.split('/')[0]+'.zip');setTimeout(()=>URL.revokeObjectURL(url),20000);notify('Pack downloaded')
- }catch(err){notify('Pack unavailable. '+err.message)}
-}
-// These two releases were withdrawn. Migrate only this device's saved IDs,
-// never a message reference or a favorite from a different publisher.
-function migrateStudioFavorites(packs){
- const previous=new Map([
-  ['0fd7afc45ff31691b656093803d7b3e9dfb0e6f3243b9408111c72206aab4bd8','reactions/2/pack.json'],
-  ['42a826db8344f4ea554527251618f35ced526c348153825162049bbba08a32e2','quick-replies/2/pack.json'],
- ])
- for(const key of [...saved]){
-  const [hash,id]=key.split('#')
-  if(retiredStudio.has(hash)){saved.delete(key);continue}
-  if(!previous.has(hash))continue
-  const pack=packs.find(p=>p.ref.path===previous.get(hash))
-  if(!pack)continue
-  const entry=pack.emoji.find(e=>e.id===id)
-  saved.delete(key)
-  if(entry)saved.add(entry.key)
- }
- put('saved',[...saved])
+ return Promise.all(Object.entries(p.notices||{}).map(async ([name,rec])=>[name,await checked(load,new URL(name,p.url).href,rec)]))
 }
 async function loadBase(){
  loadingBase=true
  render()
  try{
-  const external=offline?[]:import('./community-emoji.js').then(m=>m.communityGroups(checked,load)).catch(err=>{
+  const external=import('./community-emoji.js').then(m=>m.communityGroups(load)).catch(err=>{
    console.warn('Community emoji unavailable',err)
    return []
   })
-  const [builtin,groups]=await Promise.all([connect(base),external])
-  community=groups
-  popular=popularCards(builtin,groups)
-  migrateStudioFavorites(builtin)
+  ;[builtin,community]=await Promise.all([bundledLibraries(),external])
+  // Preserve favorites from the previous bundled release IDs on this device.
+  if(saved.size){
+   let changed=false
+   for(const group of builtin)for(const item of group.emoji){
+    if(saved.delete(group.legacy+'#'+item.id)){
+     saved.add(item.key);changed=true
+    }
+   }
+   if(changed)put('saved',[...saved])
+  }
+  popular=popularCards(builtin,community)
   baseFailure=false
  }catch(err){
   baseFailure=true
-  console.warn('Noodles catalog unavailable',err)
+  console.warn('Noodles library unavailable',err)
  }finally{
   loadingBase=false
   render()
@@ -766,4 +756,15 @@ async function loadBase(){
 }
 motion()
 await loadBase()
-for(const url of get('repos',[])){try{await connect(url);render()}catch{$('#message').textContent='Repository unavailable. '+url;repos.set(url,{name:'Unavailable',packs:[]})}}
+for(const input of get('libraries',[])){
+ try{
+  const url=locationOf(input)
+  if(!connected.has(url)){
+   connected.set(url,await openLibrary(url))
+   render()
+  }
+ }catch{
+  $('#message').textContent='Library unavailable. Open Add library to retry.'
+  connected.set(input,{name:'Unavailable',emoji:[],unavailable:true})
+ }
+}

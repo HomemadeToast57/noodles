@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["mcp==2.4.0"]
 # ///
-"""Portable, read-only MCP server for Noodle Packs. Launch over stdio."""
+"""Portable, read-only MCP server for Noodles Libraries. Launch over stdio."""
 from __future__ import annotations
 import argparse
 import asyncio
@@ -11,6 +11,9 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass,field
 from hashlib import sha256
 import json
+from io import BytesIO
+from zipfile import ZipFile
+import stat
 from pathlib import Path
 import re
 from time import monotonic
@@ -23,12 +26,12 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, ImageContent, TextContent, ToolAnnotations
 from pydantic import Field
 
-FORMATS = {"svg":"svg","gif":"gif","png":"png","smooth":"smooth.webp","webp":"webp"}
+FORMATS = {"svg":"animated.svg","gif":"fallback.gif","png":"static.png","webp":"animated.webp"}
+LIMITS = {"manifest.json":16384,"static.png":327680,"animated.webp":393216,"fallback.gif":127999,"animated.svg":1048576}
 MIME = {"svg":"image/svg+xml","gif":"image/gif","png":"image/png","smooth":"image/webp","webp":"image/webp"}
 Platform=Literal["web","slack","linear","ios","android","windows","generic"]
 Motion=Literal["smooth","compact","still","vector"]
 ID=r"[a-z][a-z0-9_-]{0,39}"
-PACK=r"[a-z][a-z0-9-]{0,39}/[1-9][0-9]{0,7}/pack\.json"
 READ=ToolAnnotations(readOnlyHint=True,destructiveHint=False,idempotentHint=True,openWorldHint=True)
 
 def check(condition,reason="Invalid catalog data"):
@@ -46,10 +49,6 @@ def parse(data):
         return d
     return json.loads(data.decode("utf8"),object_pairs_hook=unique)
 
-def record(r,limit):
-    check(type(r["bytes"]) is int and 0<r["bytes"]<=limit)
-    check(re.fullmatch("[0-9a-f]{64}",r["sha256"]))
-
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs):
         return None
@@ -65,11 +64,8 @@ class Source:
             return file
         return self.root+"/"+rel
 
-    def read(self,rel,limit,expected=None):
+    def read(self,rel,limit):
         loc=self.location(rel)
-        if expected is not None:
-            record(expected,limit)
-            limit=expected["bytes"]
         if isinstance(loc,Path):
             stream=loc.open("rb")
         else:
@@ -78,21 +74,19 @@ class Source:
         with stream:
             data=stream.read(limit+1)
         check(0<len(data)<=limit,"Missing or oversized file")
-        if expected is not None:
-            check(len(data)==limit and sha256(data).hexdigest()==expected["sha256"],"Integrity check failed")
         return data
 
 @dataclass
 class Entry:
     key:str
     emoji:dict
-    pack:str
-    author:str
-    license:str
+    library:str
+    author:str|None
+    license:str|None
     copies:list[tuple[Source,str]]=field(default_factory=list)
     def summary(self):
         return dict(key=self.key,shortcode=":"+self.emoji["id"]+":",description=self.emoji["alt"],
-                    pack=self.pack,author=self.author,license=self.license,
+                    library=self.library,author=self.author,license=self.license,
                     loop_ms=self.emoji.get("loopMs"),repositories=[s.name for s,_ in self.copies])
 
 def source_for(name,value,base):
@@ -102,51 +96,64 @@ def source_for(name,value,base):
         check(u.hostname and u.username is None and u.password is None and not u.query and not u.fragment)
         check(u.scheme=='https' or (u.scheme=='http' and u.hostname in ('127.0.0.1','localhost','::1')),
               'Use HTTPS or HTTP loopback')
-        check(u.path.endswith('/index.json'),'Expected a direct index.json URL')
-        return Source(name,value.removesuffix('/index.json'))
+        return Source(name,value.removesuffix('/index.json').rstrip('/'))
     p=(base/value).resolve()
     return Source(name,p.parent if p.name=='index.json' else p)
 
-def entries(src,r):
-    pack=parse(src.read(r["path"],131072,r))
-    check(type(pack["version"]) is int and pack["version"]==1)
-    name,author,license_=[label(pack[k]) for k in ("name","author","license")]
-    check(type(pack["emoji"]) is list and 1<=len(pack["emoji"])<=128)
-    seen=set()
-    for e in pack["emoji"]:
-        key=e["id"]
-        check(re.fullmatch(ID,key) and key not in seen)
-        seen.add(key)
-        label(e["alt"],160)
-        check(type(e["tags"]) is list and len(e["tags"])<=24)
-        for tag in e["tags"]:
-            label(tag,40)
-        check(type(e["files"]) is dict and "png" in e["files"])
-        if e.get("still") is True:
-            check(not ((FORMATS.keys()-{"png"}) & e["files"].keys()))
-        else:
-            check("gif" in e["files"])
-            if "loopMs" in e:
-                check(type(e["loopMs"]) is int and 80<=e["loopMs"]<=5000)
-        for fmt in FORMATS.keys() & e["files"].keys():
-            record(e["files"][fmt],65536 if fmt=='svg' else 393216 if fmt=="smooth" else 127999)
-        yield Entry(r["sha256"]+"#"+key,e,name,author,license_,[(src,r["path"][:-9])])
+def unpack(data):
+    with ZipFile(BytesIO(data)) as z:
+        names=set(z.namelist())
+        check(2<=len(names)==len(z.infolist())<=5 and not z.comment)
+        check({"manifest.json","static.png"}<=names<=LIMITS.keys())
+        check("animated.webp" in names or len(names)==2)
+        offset=0
+        for info in z.infolist():
+            check(info.orig_filename==info.filename and info.header_offset==offset)
+            check(not (info.flag_bits or info.compress_type or info.extra or info.comment))
+            check(stat.S_IFMT(info.external_attr>>16) in (0,stat.S_IFREG))
+            check(0<info.file_size==info.compress_size<=LIMITS[info.filename])
+            check(data[offset+6:offset+10]==bytes(4) and data[offset+28:offset+30]==bytes(2))
+            offset+=30+len(info.filename)+info.file_size
+        check(z.start_dir==offset and len(data)==offset+sum(46+len(n) for n in names)+22)
+        return {n:z.read(n) for n in names}
 
-def scan(src):
-    idx=parse(src.read('index.json',32768))
+def scan(src,credits):
+    idx=parse(src.read("index.json",2*1024*1024))
     check(type(idx["version"]) is int and idx["version"]==1)
-    label(idx["name"])
-    refs=idx['packs']
-    check(type(refs) is list and 1<=len(refs)<=64)
-    result=[]; failures=0; paths=set()
-    for r in refs:
-        try:
-            check(re.fullmatch(PACK,r['path']) and r['path'] not in paths)
-            paths.add(r['path'])
-            result.extend(list(entries(src,r)))
-        except Exception:
-            failures+=1
-    return result,failures
+    title=label(idx["name"],80)
+    names=idx["noodles"]
+    check(type(names) is list and len(set(names))==len(names))
+    check(all(re.fullmatch(ID+r"\.noodle",x) for x in names))
+    result=[]
+    remaining=40*1024*1024
+    for filename in names:
+        data=src.read(filename,min(remaining,2_000_000))
+        remaining-=len(data)
+        members=unpack(data)
+        m=parse(members["manifest.json"])
+        check(type(m["version"]) is int and m["version"]==1 and m["name"]+".noodle"==filename)
+        digest=sha256(data).hexdigest()
+        info,author,license_=credits.get(digest,({},None,None))
+        e=dict(id=m["name"],alt=label(m["alt"],160),files={},tags=info.get("tags",[]),source=info.get("source"))
+        for fmt,member in FORMATS.items():
+            if member not in members:continue
+            raw=members[member]
+            if fmt in ("png","webp"):
+                verify_header(raw,fmt)
+            e["files"][fmt]=dict(bytes=len(raw),sha256=sha256(raw).hexdigest())
+        if "webp" in e["files"]:
+            webp=members["animated.webp"]
+            check(int.from_bytes(webp[24:27],"little")+1==int.from_bytes(members["static.png"][16:20],"big"))
+            delays=[]
+            pos=30
+            while pos<len(webp):
+                length=int.from_bytes(webp[pos+4:pos+8],"little")
+                if webp[pos:pos+4]==b"ANMF":delays.append(int.from_bytes(webp[pos+20:pos+23],"little"))
+                pos+=8+length+(length%2)
+            check(pos==len(webp) and 2<=len(delays)<=120 and min(delays)>=16 and 80<=sum(delays)<=5000)
+            e["loopMs"]=sum(delays)
+        result.append(Entry(digest+"#"+m["name"],e,title,author,license_,[(src,filename)]))
+    return result
 
 def tokens(s):
     return set(re.findall(r"[^\W_]+",s.casefold()))
@@ -182,44 +189,47 @@ def score(query,entry):
     tags=tokens(" ".join(e["tags"]))
     ids=tokens(name)
     desc=tokens(e['alt'])
-    pack=tokens(entry.pack)
+    library=tokens(entry.library)
     points=0
     for w in words:
         if w in ids:points+=30
         if ALIASES.get(w)==name:points+=25
         if w in tags:points+=12
         if w in desc:points+=6
-        if w in pack:points+=2
+        if w in library:points+=2
         if len(w)>=3 and any(t.startswith(w) for t in ids|tags):points+=2
     return points
 
 def choices(entry,platform,motion):
     files=entry.emoji["files"]
-    if motion=="still" or "gif" not in files:
+    if motion=="still" or "webp" not in files:
         return ["png"]
     if platform in ("slack","linear","ios","windows","generic"):
-        return ["gif","png"]
-    compact=sorted([x for x in ("webp","gif") if x in files],key=lambda x:files[x]["bytes"])
-    vector=["svg"] if platform=="web" and motion=="vector" and "svg" in files else []
-    return vector+(["smooth"] if motion in ("vector","smooth") and "smooth" in files else [])+compact+["png"]
+        return ["gif","png"] if "gif" in files else ["png"]
+    order=["webp","gif"] if "gif" in files else ["webp"]
+    if motion=="compact":order.sort(key=lambda fmt:files[fmt]["bytes"])
+    if platform=="web" and motion=="vector" and "svg" in files:order.insert(0,"svg")
+    return order+["png"]
 
 def verify_header(data,fmt):
     if fmt=="svg":
         validate_svg(data)
     elif fmt=="png":
-        check(data.startswith(b'\x89PNG\r\n\x1a\n') and data[12:24]==b'IHDR\0\0\0\x80\0\0\0\x80')
+        check(data.startswith(b'\x89PNG\r\n\x1a\n') and data[12:16]==b'IHDR')
+        check(data[16:20]==data[20:24] and 0<int.from_bytes(data[16:20],"big")<=256)
     elif fmt=="gif":
         check(data[:6] in (b'GIF89a',b'GIF87a') and data[6:10]==b'\x80\0\x80\0')
     else:
-        check(data[:4]==b'RIFF' and data[8:16]==b'WEBPVP8X' and data[24:30]==b'\x7f\0\0\x7f\0\0')
+        check(data[:4]==b'RIFF' and data[8:16]==b'WEBPVP8X')
+        check(data[24:27]==data[27:30] and int.from_bytes(data[24:27],"little")<256 and data[20]&2)
 
 def fetch(entry,fmt):
-    check(fmt in FORMATS and fmt in entry.emoji["files"],"Unsupported rendition")
-    r=entry.emoji["files"][fmt]
-    for src,folder in entry.copies:
+    check(fmt in entry.emoji["files"],"Unsupported rendition")
+    for src,rel in entry.copies:
         try:
-            rel=folder+entry.emoji["id"]+'.'+FORMATS[fmt]
-            data=src.read(rel,65536 if fmt=='svg' else 393216 if fmt=='smooth' else 127999,r)
+            raw=src.read(rel,2_000_000)
+            check(sha256(raw).hexdigest()==entry.key.split("#")[0])
+            data=unpack(raw)[FORMATS[fmt]]
             verify_header(data,fmt)
             return data,src,rel
         except Exception:
@@ -229,6 +239,10 @@ def fetch(entry,fmt):
 class Library:
     def __init__(self,path):
         config=parse(path.read_bytes())
+        # Optional local credit and tag cache. Never follow external metadata URLs.
+        credits=Path(__file__).resolve().parent.parent/"web/libraries/gallery.json"
+        groups=parse(credits.read_bytes()) if credits.is_file() else []
+        self.credits={item["archive"]["sha256"]:(item,g["author"],g["license"]) for g in groups for item in g["emoji"]}
         repos=config['repositories']
         check(type(repos) is dict and 1<=len(repos)<=128)
         check(all(re.fullmatch(ID,n) for n in repos))
@@ -246,23 +260,20 @@ class Library:
     def refresh(self):
         def load(source):
             try:
-                items,failed=scan(source)
-                if items:
-                    return items,("partial" if failed else "ready"),failed
+                return scan(source,self.credits),"ready"
             except Exception:
-                pass
-            return self.cache.get(source.name,[]),("stale" if source.name in self.cache else "offline"),None
+                return self.cache.get(source.name,[]),("stale" if source.name in self.cache else "offline")
         merged={};status={}
         with ThreadPoolExecutor(max_workers=8) as pool:
-            for src,(items,state,failed) in zip(self.sources.values(),pool.map(load,self.sources.values())):
-                if state in ("partial","ready"):
+            for src,(items,state) in zip(self.sources.values(),pool.map(load,self.sources.values())):
+                if state=="ready":
                     self.cache[src.name]=items
-                status[src.name]=dict(status=state,entries=len(items),failed_packs=failed)
+                status[src.name]=dict(status=state,entries=len(items))
                 for item in items:
                     if item.key in merged:
                         merged[item.key].copies.extend(item.copies)
                     else:
-                        merged[item.key]=Entry(item.key,item.emoji,item.pack,item.author,item.license,item.copies.copy())
+                        merged[item.key]=Entry(item.key,item.emoji,item.library,item.author,item.license,item.copies.copy())
         self.by_key,self.status,self.indexed=merged,status,monotonic()
 
     async def ensure(self):
@@ -338,7 +349,7 @@ def make_server(config):
     @server.tool(annotations=READ)
     async def resolve_noodle(key:str,platform:Platform="web",motion:Motion="smooth",
                              workspace:str|None=None)->dict[str, Any]:
-        """Resolve a full key into a verified platform file or URL, MCP resource, text fallback and license. For Slack and Linear only use a reaction name if installed_name is configured. For animated SVG use platform web and motion vector. Does not post or install anything."""
+        """Resolve a full key into a verified media resource and its parent .noodle file or URL, MCP resource, text fallback and license. For Slack and Linear only use a reaction name if installed_name is configured. For animated SVG use platform web and motion vector. Does not post or install anything."""
         installed=lib.binding(workspace,platform)
         await lib.ensure()
         e=lib.exact(key)
@@ -358,11 +369,11 @@ def make_server(config):
         return dict(**e.summary(),platform=platform,source=src.name,
             provenance=e.emoji.get("source"),variant=fmt,mime_type=MIME[fmt],bytes=len(data),sha256=e.emoji["files"][fmt]["sha256"],
             resource_uri=f"noodles://asset/{digest}/{id_}/{fmt}",
-            local_path=str(loc) if isinstance(loc,Path) else None,
-            asset_url=loc if isinstance(loc,str) else None,
+            noodle_path=str(loc) if isinstance(loc,Path) else None,
+            noodle_url=loc if isinstance(loc,str) else None,
             installed_name=name,workspace_shortcode=':'+name+':' if name else None,
             suggested_upload_name=suggestion if platform in ('slack','linear') and not name else None,
-            text_fallback=fallback,reference=dict(version=1,pack=digest,id=id_,text=fallback))
+            text_fallback=fallback)
 
     @server.resource("noodles://asset/{digest}/{shortcode}/{variant}",mime_type="application/octet-stream")
     async def get_asset(digest:str,shortcode:str,variant:str)->bytes:
